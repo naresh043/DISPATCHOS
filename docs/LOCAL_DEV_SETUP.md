@@ -100,6 +100,15 @@ Wait ~15–20 seconds on first startup so MongoDB initializes `rs0` and `minio-i
 
 ## 3. Documented Alternative (If Docker Desktop Is Unavailable)
 
+## 3b. Running Live MongoDB Replica-Set Integration Tests (Next Laptop)
+
+Once MongoDB `rs0` (Docker Compose or MongoDB Atlas M0) is running:
+```powershell
+$env:TEST_MONGODB_URI="mongodb://localhost:27017/dispatchos_phase2_test?replicaSet=rs0&directConnection=true"
+pnpm --filter @dispatchos/api test:integration
+```
+*(Never place real Atlas credentials inside `.env.example`; keep them strictly in gitignored `.env` or your shell environment.)*
+
 If you cannot install Docker Desktop (for example, corporate policy, low RAM, or virtualization disabled in BIOS), you can still run **100% of DispatchOS functionality** on Windows using the adapters and native tools below:
 
 ### Option A: MongoDB (Required Replica Set `rs0`)

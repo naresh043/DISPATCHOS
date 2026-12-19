@@ -41,21 +41,25 @@ erDiagram
 ## 3. Collection Schemas & Indexes (21 Collections)
 
 ### 1. `users`
-- **Fields:** `_id`, `email` (string, lowercase, trimmed), `passwordHash` (string), `name` (string), `phone` (string), `isEmailVerified` (boolean), `globalRole` (`'USER' | 'SUPER_ADMIN'`), `status` (`'ACTIVE' | 'SUSPENDED'`), `savedAddresses` (`[{ label, address, location: GeoJSON Point }]`), `createdAt`, `updatedAt`
-- **Indexes:** `{ email: 1 }` (unique), `{ globalRole: 1, status: 1 }`
+- **Fields:** `_id`, `firstName` (string), `lastName` (string), `email` (string), `normalizedEmail` (string, lowercase, trimmed), `passwordHash` (string, `select: false`, Argon2id), `globalRole` (`'USER' | 'SUPER_ADMIN'`), `phoneNumber` (string), `avatarUrl` (string | null), `isEmailVerified` (boolean), `isActive` (boolean), `lastLoginAt` (Date | null), `passwordChangedAt` (Date | null), `savedAddresses` (`[{ label, address, location: GeoJSON Point }]`), `createdAt`, `updatedAt`
+- **Indexes:** `{ normalizedEmail: 1 }` (unique), `{ globalRole: 1, isActive: 1 }`
 
 ### 2. `refreshTokens`
-- **Fields:** `_id`, `userId` (`ObjectId -> users`), `tokenHash` (SHA-256 string), `familyId` (UUID string), `expiresAt` (Date), `revokedAt` (Date | null), `replacedByTokenHash` (string | null), `ip` (string), `userAgent` (string), `createdAt`
-- **Indexes:** `{ tokenHash: 1 }` (unique), `{ familyId: 1 }`, `{ userId: 1 }`, `{ expiresAt: 1 }` (TTL `expireAfterSeconds: 0`)
+- **Fields:** `_id`, `userId` (`ObjectId -> users`), `tokenHash` (SHA-256 string), `familyId` (UUID string), `replacedByTokenHash` (string | null), `expiresAt` (Date), `revokedAt` (Date | null), `ipAddress` (string), `userAgent` (string), `createdAt`
+- **Indexes:** `{ tokenHash: 1 }` (unique), `{ familyId: 1 }`, `{ userId: 1, revokedAt: 1 }`, `{ expiresAt: 1 }` (TTL `expireAfterSeconds: 0`)
+
+### 2b. `passwordResetTokens` (Phase 2)
+- **Fields:** `_id`, `userId` (`ObjectId -> users`), `tokenHash` (SHA-256 string), `expiresAt` (Date), `usedAt` (Date | null), `createdAt`
+- **Indexes:** `{ tokenHash: 1 }` (unique), `{ userId: 1, usedAt: 1 }`, `{ expiresAt: 1 }` (TTL `expireAfterSeconds: 0`)
 
 ### 3. `organizations`
-- **Fields:** `_id`, `name` (string), `slug` (string, lowercase), `ownerId` (`ObjectId -> users`), `status` (`'PENDING' | 'ACTIVE' | 'SUSPENDED'`), `settings` (`{ currency: string, timezone: string, operatingHours: { open: string, close: string }, requirePhotoPod: boolean, requireOtpPod: boolean }`), `createdAt`, `updatedAt`
-- **Indexes:** `{ slug: 1 }` (unique), `{ status: 1 }`, `{ ownerId: 1 }`
+- **Fields:** `_id`, `name` (string), `slug` (string, lowercase), `organizationType` (`'LOGISTICS' | 'COMMERCE' | 'PHARMACY' | 'FOOD_DELIVERY' | 'COURIER' | 'OTHER'`), `ownerId` (`ObjectId -> users`), `status` (`'PENDING' | 'ACTIVE' | 'SUSPENDED'`), `contactEmail`, `phoneNumber`, `address`, `timezone`, `currency`, `settings` (`{ currency, timezone, operatingHours: { open, close }, requirePhotoPod, requireOtpPod }`), `createdAt`, `updatedAt`
+- **Indexes:** `{ slug: 1 }` (unique), `{ status: 1, createdAt: -1 }`, `{ ownerId: 1 }`
 - **Note:** Subscription plan and usage live exclusively in `subscriptions` (no duplicate `currentPlanId` on `organizations`).
 
 ### 4. `memberships`
-- **Fields:** `_id`, `organizationId` (`ObjectId -> organizations`), `userId` (`ObjectId -> users`), `role` (`'BUSINESS_OWNER' | 'BUSINESS_ADMIN' | 'HUB_MANAGER' | 'DISPATCHER' | 'DELIVERY_PARTNER' | 'CUSTOMER'`), `hubIds` (`ObjectId[] -> hubs`), `status` (`'INVITED' | 'ACTIVE' | 'REVOKED'`), `inviteTokenHash` (string | null), `inviteExpiresAt` (Date | null), `createdAt`, `updatedAt`
-- **Indexes:** `{ organizationId: 1, userId: 1 }` (unique), `{ organizationId: 1, role: 1, status: 1 }`, `{ userId: 1, status: 1 }`
+- **Fields:** `_id`, `organizationId` (`ObjectId -> organizations`), `userId` (`ObjectId | null -> users`), `role` (`'BUSINESS_OWNER' | 'BUSINESS_ADMIN' | 'HUB_MANAGER' | 'DISPATCHER' | 'DELIVERY_PARTNER' | 'CUSTOMER'`), `hubIds` (`ObjectId[] -> hubs`), `status` (`'INVITED' | 'ACTIVE' | 'SUSPENDED' | 'REVOKED'`), `invitedBy` (`ObjectId | null`), `inviteEmail` (string | null), `inviteTokenHash` (string | null), `inviteExpiresAt` (Date | null), `joinedAt` (Date | null), `createdAt`, `updatedAt`
+- **Indexes:** `{ organizationId: 1, userId: 1 }` (unique, partial `userId: { $type: 'objectId' }`), `{ organizationId: 1, inviteEmail: 1 }` (unique, partial `status: 'INVITED'`), `{ inviteTokenHash: 1 }` (unique, partial `$type: 'string'`), `{ organizationId: 1, role: 1, status: 1 }`, `{ userId: 1, status: 1 }`
 
 ### 5. `apiKeys`
 - **Fields:** `_id`, `organizationId`, `name` (string), `keyPrefix` (string, e.g., `dsk_live_ab12`), `keyHash` (SHA-256 string), `scopes` (`string[]`), `webhookUrl` (string | null), `webhookSecretEncrypted` (string | null), `lastUsedAt` (Date | null), `revokedAt` (Date | null), `createdAt`, `updatedAt`
@@ -127,8 +131,9 @@ erDiagram
 - **Indexes:** `{ userId: 1, readAt: 1, createdAt: -1 }`, `{ organizationId: 1, userId: 1, createdAt: -1 }`
 
 ### 19. `auditLogs` (Append-Only Immutable)
-- **Fields:** `_id`, `organizationId` (`ObjectId | null`), `actorId` (`ObjectId | null`), `actorRole` (string), `action` (string, e.g., `'AUTH_TOKEN_REUSE' | 'ROLE_UPDATED' | 'DISPATCH_OVERRIDE' | 'ORG_SUSPENDED' | 'POD_OTP_OVERRIDE' | 'PLAN_UPGRADED'`), `resourceType` (string), `resourceId` (string), `metadata` (object), `ip` (string), `requestId` (string), `createdAt`
-- **Indexes:** `{ organizationId: 1, createdAt: -1 }`, `{ action: 1, createdAt: -1 }`, `{ actorId: 1, createdAt: -1 }`
+- **Fields:** `_id`, `actorUserId` (`ObjectId | null`), `organizationId` (`ObjectId | null`), `actorRole` (string), `action` (string, e.g., `'AUTH_TOKEN_REUSE' | 'MEMBER_ROLE_UPDATED' | 'ORG_SUSPENDED' | 'ORG_ACTIVATED'`), `resourceType` (string), `resourceId` (string), `metadata` (object), `ipAddress` (string), `userAgent` (string), `requestId` (string), `createdAt`
+- **Indexes:** `{ organizationId: 1, createdAt: -1 }`, `{ action: 1, createdAt: -1 }`, `{ actorUserId: 1, createdAt: -1 }`
+- **Immutability:** Mongoose pre-hooks reject `updateOne`, `updateMany`, `findOneAndUpdate`, `deleteOne`, `deleteMany`, and `findOneAndDelete`.
 
 ### 20. `idempotencyKeys`
 - **Fields:** `_id`, `scope` (string, e.g., `'webhook:payments'` or `'api:{orgId}'`), `key` (string), `requestHash` (string), `responseStatus` (number), `responseBody` (object), `expiresAt` (Date — absolute UTC expiration timestamp), `createdAt`

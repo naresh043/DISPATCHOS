@@ -1,0 +1,94 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { forgotPasswordSchema, type ForgotPasswordInput } from '@dispatchos/shared';
+import { useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
+import { Alert } from '@/components/feedback/Alert';
+import { Button } from '@/components/ui/Button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
+import { Label } from '@/components/ui/Label';
+import { useForgotPasswordMutation } from '@/services/api/authApi';
+import { normalizeApiError } from '@/services/api/baseApi';
+
+export function ForgotPasswordPage() {
+  const [forgotPassword, { isLoading, isSuccess, error }] =
+    useForgotPasswordMutation();
+  const normalizedError = error ? normalizeApiError(error) : null;
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ForgotPasswordInput>({
+    resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: { email: '' },
+  });
+
+  const onSubmit = async (values: ForgotPasswordInput) => {
+    try {
+      await forgotPassword(values).unwrap();
+    } catch {
+      // Displayed via RTK Query error state
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-md py-6">
+      <Card>
+        <CardHeader>
+          <CardTitle as="h1">Forgot password</CardTitle>
+          <CardDescription>
+            Enter your email address and we will send a password reset link if an account exists.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {isSuccess ? (
+            <Alert variant="success" title="Check your inbox">
+              If an account exists for that email, a password reset link has been sent.
+            </Alert>
+          ) : null}
+          {normalizedError ? (
+            <Alert variant="danger" title="Request failed">
+              {normalizedError.message}
+            </Alert>
+          ) : null}
+          <form className="space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
+            <div className="space-y-1.5">
+              <Label htmlFor="forgot-email" required>
+                Email address
+              </Label>
+              <Input
+                id="forgot-email"
+                type="email"
+                placeholder="you@company.com"
+                hasError={Boolean(errors.email)}
+                {...register('email')}
+              />
+              {errors.email ? (
+                <p className="text-xs text-[var(--status-danger)]">
+                  {errors.email.message}
+                </p>
+              ) : null}
+            </div>
+            <Button type="submit" className="w-full" isLoading={isLoading}>
+              Send reset link
+            </Button>
+          </form>
+        </CardContent>
+        <CardFooter className="justify-between text-xs text-[var(--text-secondary)]">
+          <span>Remembered your password?</span>
+          <Link to="/login" className="font-medium text-[var(--accent-primary)] hover:underline">
+            Back to Sign In
+          </Link>
+        </CardFooter>
+      </Card>
+    </div>
+  );
+}

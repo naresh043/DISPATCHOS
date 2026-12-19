@@ -10,9 +10,22 @@ export const ORGANIZATION_STATUSES = {
 export type OrganizationStatus =
   (typeof ORGANIZATION_STATUSES)[keyof typeof ORGANIZATION_STATUSES];
 
+export const ORGANIZATION_TYPES = {
+  LOGISTICS: 'LOGISTICS',
+  COMMERCE: 'COMMERCE',
+  PHARMACY: 'PHARMACY',
+  FOOD_DELIVERY: 'FOOD_DELIVERY',
+  COURIER: 'COURIER',
+  OTHER: 'OTHER',
+} as const;
+
+export type OrganizationType =
+  (typeof ORGANIZATION_TYPES)[keyof typeof ORGANIZATION_TYPES];
+
 export const MEMBERSHIP_STATUSES = {
   INVITED: 'INVITED',
   ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
   REVOKED: 'REVOKED',
 } as const;
 
@@ -36,7 +49,11 @@ export interface OrganizationDto {
   id: EntityId;
   name: string;
   slug: string;
+  organizationType: OrganizationType;
   ownerId: EntityId;
+  contactEmail: string | null;
+  phoneNumber: string | null;
+  address: string | null;
   status: OrganizationStatus;
   settings: OrganizationSettings;
   createdAt: ISODateString;
@@ -46,10 +63,13 @@ export interface OrganizationDto {
 export interface MembershipDto {
   id: EntityId;
   organizationId: EntityId;
-  userId: EntityId;
+  userId: EntityId | null;
   role: TenantRole;
   hubIds: EntityId[];
   status: MembershipStatus;
+  inviteEmail?: string | null;
+  invitedBy: EntityId | null;
+  joinedAt: ISODateString | null;
   user?: {
     id: EntityId;
     name: string;

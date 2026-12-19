@@ -1,3 +1,4 @@
+import { createEmailService } from './adapters/email/emailService.js';
 import { createApp } from './app.js';
 import {
   connectMongo,
@@ -7,6 +8,7 @@ import {
 import { getEnv } from './config/env.js';
 import { createLogger } from './config/logger.js';
 import { connectRedis, disconnectRedis, pingRedis } from './config/redis.js';
+import { createMongooseRepositories } from './repositories/mongooseRepositories.js';
 
 async function bootstrap(): Promise<void> {
   const env = getEnv();
@@ -28,9 +30,14 @@ async function bootstrap(): Promise<void> {
     logger.warn({ err }, 'Initial Redis connection failed; /ready will report unavailable until connected');
   }
 
+  const repos = createMongooseRepositories();
+  const emailService = createEmailService(env, logger);
+
   const app = createApp({
     env,
     logger,
+    repos,
+    emailService,
     readinessChecks: {
       checkMongo: pingMongo,
       checkRedis: () => pingRedis(env.REDIS_URL),

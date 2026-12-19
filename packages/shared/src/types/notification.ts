@@ -24,13 +24,14 @@ export interface NotificationDto {
 export interface AuditLogDto {
   id: EntityId;
   organizationId: EntityId | null;
-  actorId: EntityId | null;
+  actorUserId: EntityId | null;
   actorRole: string;
   action: string;
   resourceType: string;
   resourceId: string;
   metadata: Record<string, unknown>;
-  ip: string;
+  ipAddress: string;
+  userAgent: string;
   requestId: string;
   createdAt: ISODateString;
 }

@@ -218,3 +218,40 @@ export function resolveEffectivePermissions(input: {
   }
   return Array.from(perms);
 }
+
+/**
+ * Prevents privilege escalation when inviting or modifying tenant members:
+ * - BUSINESS_OWNER may assign BUSINESS_ADMIN, HUB_MANAGER, DISPATCHER, DELIVERY_PARTNER.
+ * - BUSINESS_ADMIN may assign HUB_MANAGER, DISPATCHER, DELIVERY_PARTNER (cannot create/modify owners or peer admins).
+ * - Nobody can assign SUPER_ADMIN via tenant endpoints.
+ */
+export const ASSIGNABLE_ROLES_BY_ACTOR: Partial<
+  Record<TenantRole, readonly TenantRole[]>
+> = {
+  [TENANT_ROLES.BUSINESS_OWNER]: [
+    TENANT_ROLES.BUSINESS_ADMIN,
+    TENANT_ROLES.HUB_MANAGER,
+    TENANT_ROLES.DISPATCHER,
+    TENANT_ROLES.DELIVERY_PARTNER,
+  ],
+  [TENANT_ROLES.BUSINESS_ADMIN]: [
+    TENANT_ROLES.HUB_MANAGER,
+    TENANT_ROLES.DISPATCHER,
+    TENANT_ROLES.DELIVERY_PARTNER,
+  ],
+} as const;
+
+export function canActorAssignTenantRole(
+  actorRole: TenantRole,
+  targetRole: TenantRole
+): boolean {
+  const allowed = ASSIGNABLE_ROLES_BY_ACTOR[actorRole];
+  return allowed ? allowed.includes(targetRole) : false;
+}
+
+export function hasPermissionInList(
+  permissions: readonly Permission[],
+  required: Permission
+): boolean {
+  return permissions.includes(required);
+}

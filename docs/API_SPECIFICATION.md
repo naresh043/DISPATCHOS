@@ -71,8 +71,9 @@ Error responses follow the same shape with `success: false`, `error: { code, det
 | `GET` | `/api/v1/organizations/current` | `org.read` | Fetch active organization settings & branding |
 | `PATCH` | `/api/v1/organizations/current` | `org.write` | Update settings (timezone, currency, POD policies) |
 | `GET` | `/api/v1/organizations/members` | `members.read` | List tenant memberships & roles |
-| `POST` | `/api/v1/organizations/members/invite` | `members.write` | Invite staff member with role & optional `hubIds` |
-| `PATCH` | `/api/v1/organizations/members/:id/role` | `members.write` | Change role or hub assignments (audited) |
+| `POST` | `/api/v1/organizations/members/invite` | `members.write` | Invite staff member with role & optional `hubIds` (stored as hashed single-use token) |
+| `POST` | `/api/v1/organizations/invitations/accept` | Authenticated | Accept invitation after verifying email identity matches `inviteEmail` |
+| `PATCH` | `/api/v1/organizations/members/:id/role` | `members.write` | Change role or hub assignments (tenant-scoped, privilege-escalation guarded, audited) |
 | `DELETE` | `/api/v1/organizations/members/:id` | `members.write` | Revoke membership |
 | `GET` | `/api/v1/organizations/api-keys` | `apikeys.manage` | List active API keys (prefix only) & outbound webhook config |
 | `POST` | `/api/v1/organizations/api-keys` | `apikeys.manage` | Generate tenant API key + webhook HMAC secret (plaintext shown once) |

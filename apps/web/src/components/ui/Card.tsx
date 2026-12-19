@@ -32,7 +32,7 @@ export function CardHeader({
 }
 
 export interface CardTitleProps extends HTMLAttributes<HTMLHeadingElement> {
-  as?: 'h2' | 'h3' | 'h4';
+  as?: 'h1' | 'h2' | 'h3' | 'h4';
 }
 
 export function CardTitle({

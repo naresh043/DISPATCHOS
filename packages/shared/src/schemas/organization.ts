@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { TENANT_ROLES } from '../rbac/index.js';
-import { objectIdSchema } from './common.js';
+import {
+  MEMBERSHIP_STATUSES,
+  ORGANIZATION_STATUSES,
+  ORGANIZATION_TYPES,
+} from '../types/organization.js';
+import { objectIdSchema, paginationQuerySchema } from './common.js';
 
 const slugSchema = z
   .string()
@@ -32,10 +37,24 @@ export const organizationSettingsSchema = z
   })
   .strict();
 
+const orgTypeValues = Object.values(ORGANIZATION_TYPES) as [
+  (typeof ORGANIZATION_TYPES)[keyof typeof ORGANIZATION_TYPES],
+  ...(typeof ORGANIZATION_TYPES)[keyof typeof ORGANIZATION_TYPES][],
+];
+
+const orgStatusValues = Object.values(ORGANIZATION_STATUSES) as [
+  (typeof ORGANIZATION_STATUSES)[keyof typeof ORGANIZATION_STATUSES],
+  ...(typeof ORGANIZATION_STATUSES)[keyof typeof ORGANIZATION_STATUSES][],
+];
+
 export const createOrganizationSchema = z
   .object({
     name: z.string().trim().min(2).max(120),
     slug: slugSchema,
+    organizationType: z.enum(orgTypeValues).default(ORGANIZATION_TYPES.LOGISTICS),
+    contactEmail: z.string().trim().toLowerCase().email().max(255).nullable().optional(),
+    phoneNumber: z.string().trim().min(7).max(20).nullable().optional(),
+    address: z.string().trim().min(3).max(300).nullable().optional(),
     settings: organizationSettingsSchema.optional(),
   })
   .strict();
@@ -43,6 +62,10 @@ export const createOrganizationSchema = z
 export const updateOrganizationSchema = z
   .object({
     name: z.string().trim().min(2).max(120).optional(),
+    organizationType: z.enum(orgTypeValues).optional(),
+    contactEmail: z.string().trim().toLowerCase().email().max(255).nullable().optional(),
+    phoneNumber: z.string().trim().min(7).max(20).nullable().optional(),
+    address: z.string().trim().min(3).max(300).nullable().optional(),
     settings: organizationSettingsSchema.partial().optional(),
   })
   .strict();
@@ -97,8 +120,64 @@ export const createApiKeySchema = z
   })
   .strict();
 
+export const acceptInvitationSchema = z
+  .object({
+    token: z.string().trim().min(16).max(256),
+  })
+  .strict();
+
+export const platformUpdateOrganizationSchema = z
+  .object({
+    status: z.enum(orgStatusValues),
+    reason: z.string().trim().min(3).max(300).optional(),
+  })
+  .strict();
+
+export const platformOrganizationsQuerySchema = paginationQuerySchema.extend({
+  status: z.enum(orgStatusValues).optional(),
+  search: z.string().trim().max(120).optional(),
+});
+
+export const platformAuditLogsQuerySchema = paginationQuerySchema.extend({
+  organizationId: objectIdSchema.optional(),
+  actorUserId: objectIdSchema.optional(),
+  action: z.string().trim().max(80).optional(),
+});
+
+export const membersFilterQuerySchema = paginationQuerySchema.extend({
+  status: z
+    .enum([
+      MEMBERSHIP_STATUSES.INVITED,
+      MEMBERSHIP_STATUSES.ACTIVE,
+      MEMBERSHIP_STATUSES.SUSPENDED,
+      MEMBERSHIP_STATUSES.REVOKED,
+    ])
+    .optional(),
+  role: z
+    .enum([
+      TENANT_ROLES.BUSINESS_OWNER,
+      TENANT_ROLES.BUSINESS_ADMIN,
+      TENANT_ROLES.HUB_MANAGER,
+      TENANT_ROLES.DISPATCHER,
+      TENANT_ROLES.DELIVERY_PARTNER,
+      TENANT_ROLES.CUSTOMER,
+    ])
+    .optional(),
+});
+
 export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;
 export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>;
 export type InviteMemberInput = z.infer<typeof inviteMemberSchema>;
 export type UpdateMemberRoleInput = z.infer<typeof updateMemberRoleSchema>;
+export type AcceptInvitationInput = z.infer<typeof acceptInvitationSchema>;
+export type PlatformUpdateOrganizationInput = z.infer<
+  typeof platformUpdateOrganizationSchema
+>;
+export type PlatformOrganizationsQueryInput = z.infer<
+  typeof platformOrganizationsQuerySchema
+>;
+export type PlatformAuditLogsQueryInput = z.infer<
+  typeof platformAuditLogsQuerySchema
+>;
+export type MembersFilterQueryInput = z.infer<typeof membersFilterQuerySchema>;
 export type CreateApiKeyInput = z.infer<typeof createApiKeySchema>;

@@ -28,12 +28,12 @@
 - Bootstrap `apps/web`: React + Vite + Tailwind + Redux Toolkit + RTK Query `baseApi` + React Router + dark/light theme shell + UI primitives.
 - **Gate:** `docker-compose up -d`, `/ready` returns 200, React shell renders, `typecheck`/`lint`/`build` pass.
 
-## Phase 2 — Auth, RBAC & Multi-Tenancy
-- Implement `users`, `refreshTokens` (family reuse detection), `organizations`, `memberships`, `auditLogs`.
-- Implement `/auth/*` (including `logout-all`, `Path=/api/v1/auth` cookie scoping, Origin + `x-dispatchos-csrf` checks), `/organizations/*`, `/platform/organizations`, `/platform/audit-logs`.
-- Implement `requireAuth`, `requireGlobalRole('SUPER_ADMIN')`, `tenantContext`, `requirePermission` middleware backed by the 29 canonical permissions in `packages/shared`.
-- Build Auth pages (Login, Register, Switch Org), in-memory access token storage + RTK Query single-flight refresh mutex, Super Admin Organization Governance UI, and Business Team/Settings UI.
-- **Mandatory Test Gate:** Cross-tenant IDOR test suite (Tenant A accessing/mutating Tenant B resources returns `403`/`404`) + refresh token reuse family-revocation test + concurrent refresh test.
+## Phase 2 — Auth, RBAC & Multi-Tenancy (Implemented; Live DB `rs0` Test Pending)
+- Implement `users`, `refreshTokens` (family reuse detection), `passwordResetTokens`, `organizations`, `memberships`, `subscriptions` (minimal default FREE record), `auditLogs` (immutable).
+- Implement `/auth/*` (including `logout-all`, `Path=/api/v1/auth` cookie scoping, Origin + `x-dispatchos-csrf` checks), `/organizations/*` (including `/invitations/accept`), `/platform/organizations`, `/platform/audit-logs`.
+- Implement `requireAuth`, `requireGlobalRole('SUPER_ADMIN')`, `tenantContext`, `requirePermission`, `requireHubScope` middleware backed by the 29 canonical permissions in `packages/shared`.
+- Build Auth pages (Login, Register, Forgot/Reset Password, Accept Invitation, Unauthorized, Profile + Org Switcher), in-memory access token storage + RTK Query single-flight refresh mutex, Business Settings & Team UI, and Super Admin Organization Governance & Audit Log UI.
+- **Test Gate:** Offline unit/API suite (12 cross-tenant IDOR scenarios, 10 refresh-token security scenarios, cookie attributes, privilege escalation, schema/index definitions, frontend mutex & route guards); live replica-set test suite ready via `pnpm --filter @dispatchos/api test:integration` with `TEST_MONGODB_URI`.
 
 ## Phase 3 — Hubs, Geofenced Zones & Drivers
 - Implement `hubs` (`2dsphere`), `deliveryZones` (GeoJSON `Polygon`), `vehicles`, `drivers`.

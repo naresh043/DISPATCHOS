@@ -7,7 +7,7 @@ export function App() {
   const router = useMemo(() => createAppRouter(), []);
 
   return (
-    <AppProviders>
+    <AppProviders enableAuthBootstrap>
       <RouterProvider router={router} />
     </AppProviders>
   );

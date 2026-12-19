@@ -61,6 +61,8 @@ export const envSchema = z.object({
   JWT_REFRESH_SECRET: z
     .string()
     .min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
+  JWT_ISSUER: z.string().trim().min(1).default('dispatchos-api'),
+  JWT_AUDIENCE: z.string().trim().min(1).default('dispatchos-web'),
   OTP_ENCRYPTION_KEY: z
     .string()
     .min(32, 'OTP_ENCRYPTION_KEY must be at least 32 characters'),
@@ -68,13 +70,29 @@ export const envSchema = z.object({
   JWT_REFRESH_EXPIRES_IN: z.string().trim().min(1).default('7d'),
   COOKIE_SECURE: booleanFromEnv.default(false),
   COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+  APP_WEB_URL: z.string().trim().url().default('http://localhost:5173'),
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(10_000).default(20),
+  INVITE_TOKEN_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(72),
+  PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(1440).default(30),
   PAYMENT_GATEWAY: z.enum(['sandbox', 'razorpay', 'stripe']).default('sandbox'),
   PAYMENT_WEBHOOK_SECRET: z
     .string()
     .min(16, 'PAYMENT_WEBHOOK_SECRET must be at least 16 characters'),
   STORAGE_DRIVER: z.enum(['minio', 'local']).default('minio'),
   EMAIL_DRIVER: z.enum(['smtp', 'console']).default('smtp'),
-});
+  SMTP_HOST: z.string().trim().min(1).default('localhost'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  SMTP_SECURE: booleanFromEnv.default(false),
+  SMTP_USER: z.string().trim().optional().default(''),
+  SMTP_PASS: z.string().optional().default(''),
+  EMAIL_FROM: z.string().trim().email().default('no-reply@dispatchos.local'),
+}).refine(
+  (env) => env.JWT_ACCESS_SECRET !== env.JWT_REFRESH_SECRET,
+  {
+    message: 'JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be distinct values',
+    path: ['JWT_REFRESH_SECRET'],
+  }
+);
 
 export type AppEnv = z.infer<typeof envSchema>;
 

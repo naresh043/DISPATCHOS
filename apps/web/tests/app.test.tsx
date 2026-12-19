@@ -81,8 +81,20 @@ describe('Phase 1.4 — Application, Store, RTK Query & Routing', () => {
   });
 
   it('renders App root and navigates across Home, Login, Register, and NotFound fallback', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+      if (url.includes('/auth/refresh')) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            message: 'No active session',
+            error: { code: ERROR_CODES.AUTH_TOKEN_INVALID },
+            meta: { requestId: 'req-refresh' },
+          }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(
         JSON.stringify({
           success: true,
           message: 'DispatchOS API is healthy',
@@ -96,8 +108,8 @@ describe('Phase 1.4 — Application, Store, RTK Query & Routing', () => {
           meta: { requestId: 'req-health' },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
-      )
-    );
+      );
+    });
 
     render(<App />);
     expect(

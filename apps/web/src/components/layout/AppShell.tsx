@@ -1,16 +1,46 @@
+import { GLOBAL_ROLES, PERMISSIONS, hasPermissionInList } from '@dispatchos/shared';
 import { Truck } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useAppSelector } from '@/app/hooks';
 import { webEnv } from '@/config/env';
 import { ThemeToggle } from '@/features/theme/ThemeToggle';
 import { cn } from '@/utils/cn';
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Overview', end: true },
-  { to: '/login', label: 'Sign In', end: false },
-  { to: '/register', label: 'Register', end: false },
-] as const;
+interface NavItem {
+  to: string;
+  label: string;
+  end: boolean;
+}
 
 export function AppShell() {
+  const session = useAppSelector((state) => state.auth.session);
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
+  const isAuthenticated = Boolean(session && accessToken);
+
+  const navItems: NavItem[] = [{ to: '/', label: 'Overview', end: true }];
+
+  if (!isAuthenticated) {
+    navItems.push(
+      { to: '/login', label: 'Sign In', end: false },
+      { to: '/register', label: 'Register', end: false }
+    );
+  } else if (session) {
+    if (hasPermissionInList(session.permissions, PERMISSIONS.ORG_READ)) {
+      navItems.push({ to: '/app', label: 'Workspace', end: true });
+      navItems.push({ to: '/app/settings', label: 'Settings', end: false });
+    }
+    if (hasPermissionInList(session.permissions, PERMISSIONS.MEMBERS_READ)) {
+      navItems.push({ to: '/app/team', label: 'Team', end: false });
+    }
+    if (session.user.globalRole === GLOBAL_ROLES.SUPER_ADMIN) {
+      navItems.push(
+        { to: '/admin/organizations', label: 'Orgs', end: false },
+        { to: '/admin/audit-logs', label: 'Audit', end: false }
+      );
+    }
+    navItems.push({ to: '/profile', label: 'Profile', end: false });
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-sm">
@@ -29,7 +59,7 @@ export function AppShell() {
             aria-label="Primary navigation"
             className="order-3 flex w-full items-center gap-1 overflow-x-auto sm:order-2 sm:mr-auto sm:ml-2 sm:w-auto sm:overflow-visible"
           >
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -61,7 +91,7 @@ export function AppShell() {
       <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-4">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-xs text-[var(--text-muted)] sm:flex-row sm:px-6">
           <span>DispatchOS — Multi-Tenant Last-Mile Delivery &amp; Fleet Dispatch</span>
-          <span>Frontend Foundation (Phase 1.4)</span>
+          <span>Auth, RBAC &amp; Multi-Tenancy (Phase 2)</span>
         </div>
       </footer>
     </div>

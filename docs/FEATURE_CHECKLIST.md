@@ -11,20 +11,21 @@
 - [x] `docs/FEATURE_CHECKLIST.md`
 
 ## Phase 1: Monorepo, Docker & Foundation
-- [ ] `pnpm-workspace.yaml`, `tsconfig.base.json` (`strict: true`, `noUncheckedIndexedAccess: true`)
-- [ ] `packages/shared` (types, Zod DTOs, 29 canonical permissions + RBAC matrix, state machine maps, error codes)
-- [ ] `docker-compose.yml` + `docker/mongo-init.js` (`mongo` rs0, `redis`, `minio`, `mailpit`)
-- [ ] `apps/api` core (Zod env, Pino + `x-request-id`, Express, `/health`, `/ready`, error handler)
-- [ ] `apps/web` core (Vite, Tailwind, RTK + RTK Query `baseApi`, Router, Dark/Light theme, UI primitives)
+- [x] `pnpm-workspace.yaml`, `tsconfig.base.json` (`strict: true`, `noUncheckedIndexedAccess: true`)
+- [x] `packages/shared` (types, Zod DTOs, 29 canonical permissions + RBAC matrix, state machine maps, error codes)
+- [x] `docker-compose.yml` + `docker/mongo-init.js` (`mongo` rs0, `redis`, `pgsty/minio`, `mailpit` — live runtime pending Docker fix)
+- [x] `apps/api` core (Zod env, Pino + `x-request-id`, Express, `/health`, `/ready`, error handler)
+- [x] `apps/web` core (Vite, Tailwind, RTK + RTK Query `baseApi`, Router, Dark/Light theme, UI primitives)
 
 ## Phase 2: Auth, RBAC & Multi-Tenancy
-- [ ] Register, Login, Rotating Refresh Tokens (`HttpOnly` cookie `Path=/api/v1/auth` + reuse detection + `logout-all`)
-- [ ] In-memory Access JWT + RTK Query single-flight refresh mutex + Origin/`x-dispatchos-csrf` checks
-- [ ] Forgot/Reset Password flow (Mailpit email)
-- [ ] Organizations, Memberships, Invitations, Org Switcher
-- [ ] `requireAuth`, `requireGlobalRole('SUPER_ADMIN')`, `tenantContext`, `requirePermission` middlewares
-- [ ] Super Admin Org Governance & Audit Log viewer
-- [ ] **Test Gate:** Cross-tenant IDOR, token-family reuse, & concurrent refresh tests
+- [x] Register, Login, Rotating Refresh Tokens (`HttpOnly` cookie `Path=/api/v1/auth` + reuse detection + `logout-all`)
+- [x] In-memory Access JWT + RTK Query single-flight refresh mutex + Origin/`x-dispatchos-csrf` checks
+- [x] Forgot/Reset Password flow (`EmailService` -> Mailpit SMTP / Console dev adapter)
+- [x] Organizations, Memberships (`SUSPENDED` + `REVOKED`), Invitations (hashed token + email verification), Org Switcher
+- [x] `requireAuth`, `requireGlobalRole('SUPER_ADMIN')`, `tenantContext`, `requirePermission`, `requireHubScope` middlewares
+- [x] Super Admin Org Governance & Audit Log viewer UI + API
+- [x] **Offline Unit/API Test Gate:** Cross-tenant IDOR (12 scenarios), token-family reuse, concurrent refresh, cookie attrs, & escalation tests
+- [ ] **Live MongoDB `rs0` Integration Test:** Pending live replica-set environment (`pnpm --filter @dispatchos/api test:integration`)
 
 ## Phase 3: Hubs, Geofenced Zones & Drivers
 - [ ] Hubs CRUD with GeoJSON `Point` (`2dsphere`)

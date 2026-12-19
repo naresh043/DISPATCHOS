@@ -17,15 +17,31 @@ export interface SavedAddress {
 
 export interface UserDto {
   id: EntityId;
+  firstName: string;
+  lastName: string;
   email: string;
   name: string;
   phone: string;
+  avatarUrl: string | null;
   isEmailVerified: boolean;
+  isActive: boolean;
   globalRole: GlobalRole;
   status: UserStatus;
+  lastLoginAt: ISODateString | null;
+  passwordChangedAt: ISODateString | null;
   savedAddresses: SavedAddress[];
   createdAt: ISODateString;
   updatedAt: ISODateString;
+}
+
+export interface OrganizationSummaryDto {
+  id: EntityId;
+  name: string;
+  slug: string;
+  status: 'PENDING' | 'ACTIVE' | 'SUSPENDED';
+  role: TenantRole;
+  membershipStatus: 'INVITED' | 'ACTIVE' | 'SUSPENDED' | 'REVOKED';
+  hubIds: EntityId[];
 }
 
 export interface CustomerProfileDto {
@@ -40,9 +56,11 @@ export interface CustomerProfileDto {
 export interface AuthSessionDto {
   user: UserDto;
   activeOrganizationId: EntityId | null;
+  activeOrganization: OrganizationSummaryDto | null;
   tenantRole: TenantRole | null;
   hubIds: EntityId[];
   permissions: Permission[];
+  availableOrganizations: OrganizationSummaryDto[];
 }
 
 export interface AuthTokenResponseDto {

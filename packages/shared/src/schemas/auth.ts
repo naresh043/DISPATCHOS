@@ -15,7 +15,9 @@ const phoneSchema = z
 
 export const registerSchema = z
   .object({
-    name: z.string().trim().min(2).max(100),
+    firstName: z.string().trim().min(1).max(60).optional(),
+    lastName: z.string().trim().max(60).optional(),
+    name: z.string().trim().min(2).max(100).optional(),
     email: z.string().trim().toLowerCase().email().max(255),
     phone: phoneSchema,
     password: passwordSchema,
@@ -36,6 +38,10 @@ export const registerSchema = z
       .optional(),
   })
   .strict()
+  .refine((data) => Boolean(data.firstName || data.name), {
+    message: 'firstName or name is required',
+    path: ['firstName'],
+  })
   .refine(
     (data) =>
       data.accountType !== 'BUSINESS_OWNER' || Boolean(data.organizationName),

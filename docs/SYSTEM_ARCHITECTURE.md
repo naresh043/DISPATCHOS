@@ -154,6 +154,7 @@ sequenceDiagram
 - `apps/web` stores the short-lived Access JWT strictly **in memory** inside Redux state (`authSlice`), never in `localStorage` or `sessionStorage`.
 - The rotating Refresh Token lives in an `HttpOnly`, `SameSite=Lax` cookie scoped to `Path=/api/v1/auth`.
 - RTK Query `baseApi` wraps `fetchBaseQuery` with a **single-flight refresh mutex** so concurrent `401` responses trigger only one `POST /api/v1/auth/refresh` call and share the refreshed token without triggering false token-reuse revocation.
+- Phase 2 implemented modules: `apps/api/src/modules/{auth,organizations,platform}`, `apps/api/src/models/{User,RefreshToken,PasswordResetToken,Organization,Subscription,Membership,AuditLog}.model.ts`, `apps/api/src/adapters/email/emailService.ts`, and `apps/web/src/features/{auth,business,platform}`.
 
 ---
 
