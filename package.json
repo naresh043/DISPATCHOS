@@ -1,0 +1,22 @@
+{
+  "name": "dispatchos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DispatchOS — Multi-Tenant Last-Mile Delivery & Fleet Dispatch SaaS",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm --filter @dispatchos/shared build && pnpm -r --filter=!@dispatchos/shared build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "seed:demo": "pnpm --filter @dispatchos/api seed:demo"
+  }
+}
