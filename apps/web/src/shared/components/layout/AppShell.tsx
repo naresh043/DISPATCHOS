@@ -256,20 +256,20 @@ export function AppShell() {
     return (
       <div className="flex min-h-dvh flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
         <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)]/80 bg-[var(--bg-surface)]/85 backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
             <Link
               to="/"
-              className="inline-flex shrink-0 items-center gap-2.5 font-[family-name:var(--font-display)] text-base font-extrabold tracking-tight"
+              className="inline-flex shrink-0 items-center gap-2 font-[family-name:var(--font-display)] text-sm font-extrabold tracking-tight sm:gap-2.5 sm:text-base"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-[var(--shadow-sm)]">
-                <Truck className="h-4.5 w-4.5" aria-hidden="true" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-[var(--shadow-sm)] sm:h-9 sm:w-9">
+                <Truck className="h-4 w-4 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
               </span>
               <span className="text-[var(--text-primary)]">{webEnv.VITE_APP_NAME}</span>
             </Link>
 
             <nav
               aria-label="Primary navigation"
-              className="flex items-center gap-1 overflow-x-auto sm:gap-1.5"
+              className="flex shrink-0 items-center gap-1 sm:gap-1.5"
             >
               {publicLinks.map((item) => (
                 <NavLink
@@ -278,7 +278,8 @@ export function AppShell() {
                   end={item.end}
                   className={({ isActive }) =>
                     cn(
-                      'whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-medium transition-colors',
+                      'whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm',
+                      item.to === '/' && 'hidden sm:inline-flex',
                       isActive
                         ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
                         : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]'
