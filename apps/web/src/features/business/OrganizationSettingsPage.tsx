@@ -5,11 +5,13 @@ import {
   updateOrganizationSchema,
   type UpdateOrganizationInput,
 } from '@dispatchos/shared';
+import { Settings } from 'lucide-react';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Alert } from '@/components/feedback/Alert';
 import { Skeleton } from '@/components/feedback/Skeleton';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
 import {
   Card,
@@ -97,13 +99,12 @@ export function OrganizationSettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Organization Settings</h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Slug: <code>{org.slug}</code> · Status: {org.status}
-        </p>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        icon={<Settings className="h-5 w-5" aria-hidden="true" />}
+        title="Organization Settings"
+        description={`Slug: ${org.slug} · Status: ${org.status}`}
+      />
 
       <Card>
         <CardHeader>

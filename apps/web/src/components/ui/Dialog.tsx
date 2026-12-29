@@ -26,6 +26,8 @@ export function Dialog({
 
   useEffect(() => {
     if (!open) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose();
@@ -33,6 +35,7 @@ export function Dialog({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [open, onClose]);
@@ -41,11 +44,11 @@ export function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="presentation"
     >
       <div
-        className="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-slate-950/65 backdrop-blur-[2px]"
         aria-hidden="true"
         onClick={onClose}
       />
@@ -55,19 +58,19 @@ export function Dialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={cn(
-          'relative z-10 w-full max-w-lg rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-md)]',
+          'relative z-10 flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-md)] sm:rounded-2xl',
           className
         )}
       >
-        <div className="flex items-start justify-between border-b border-[var(--border-subtle)] px-6 py-4">
-          <div className="space-y-1">
-            <h2 id={titleId} className="text-base font-semibold">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-6">
+          <div className="space-y-0.5">
+            <h2 id={titleId} className="text-base font-bold tracking-tight">
               {title}
             </h2>
             {description ? (
               <p
                 id={descriptionId}
-                className="text-sm text-[var(--text-secondary)]"
+                className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm"
               >
                 {description}
               </p>
@@ -77,16 +80,16 @@ export function Dialog({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-md p-1 text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
+            className="rounded-lg p-1.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="px-6 py-4">{children}</div>
+        <div className="overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">{children}</div>
 
         {footer ? (
-          <div className="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] px-6 py-3">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 rounded-b-2xl border-t border-[var(--border-subtle)] bg-[var(--bg-muted)]/35 px-5 py-3.5 sm:px-6">
             {footer}
           </div>
         ) : null}

@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { forgotPasswordSchema, type ForgotPasswordInput } from '@dispatchos/shared';
+import { Mail } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { Alert } from '@/components/feedback/Alert';
@@ -14,6 +15,7 @@ import {
 } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
+import { AuthLayout } from '@/features/auth/AuthLayout';
 import { useForgotPasswordMutation } from '@/services/api/authApi';
 import { normalizeApiError } from '@/services/api/baseApi';
 
@@ -40,10 +42,12 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md py-6">
-      <Card>
-        <CardHeader>
-          <CardTitle as="h1">Forgot password</CardTitle>
+    <AuthLayout>
+      <Card className="shadow-[var(--shadow-md)]">
+        <CardHeader className="space-y-1.5">
+          <CardTitle as="h1" className="text-xl">
+            Forgot password
+          </CardTitle>
           <CardDescription>
             Enter your email address and we will send a password reset link if an account exists.
           </CardDescription>
@@ -64,31 +68,38 @@ export function ForgotPasswordPage() {
               <Label htmlFor="forgot-email" required>
                 Email address
               </Label>
-              <Input
-                id="forgot-email"
-                type="email"
-                placeholder="you@company.com"
-                hasError={Boolean(errors.email)}
-                {...register('email')}
-              />
+              <div className="relative">
+                <Mail
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="forgot-email"
+                  type="email"
+                  placeholder="you@company.com"
+                  className="pl-10"
+                  hasError={Boolean(errors.email)}
+                  {...register('email')}
+                />
+              </div>
               {errors.email ? (
                 <p className="text-xs text-[var(--status-danger)]">
                   {errors.email.message}
                 </p>
               ) : null}
             </div>
-            <Button type="submit" className="w-full" isLoading={isLoading}>
+            <Button type="submit" size="lg" className="w-full" isLoading={isLoading}>
               Send reset link
             </Button>
           </form>
         </CardContent>
         <CardFooter className="justify-between text-xs text-[var(--text-secondary)]">
           <span>Remembered your password?</span>
-          <Link to="/login" className="font-medium text-[var(--accent-primary)] hover:underline">
+          <Link to="/login" className="font-semibold text-[var(--accent-primary)] hover:underline">
             Back to Sign In
           </Link>
         </CardFooter>
       </Card>
-    </div>
+    </AuthLayout>
   );
 }

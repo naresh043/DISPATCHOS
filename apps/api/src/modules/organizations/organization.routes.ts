@@ -208,5 +208,30 @@ export function createOrganizationRouter(options: {
     }
   );
 
+  router.delete(
+    '/members/:id',
+    options.requireAuth,
+    options.tenantContext,
+    options.requirePermission(PERMISSIONS.MEMBERS_WRITE),
+    async (req, res, next) => {
+      try {
+        const memberId = String(req.params['id'] ?? '');
+        const membership = await options.organizationService.revokeMember(
+          req.tenant!,
+          req.auth!.user,
+          memberId,
+          getRequestMeta(req)
+        );
+        sendSuccess(req, res, {
+          statusCode: 200,
+          message: 'Member access revoked successfully',
+          data: membership,
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
   return router;
 }

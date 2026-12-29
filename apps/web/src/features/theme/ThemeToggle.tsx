@@ -21,7 +21,7 @@ export function ThemeToggle() {
     <div
       role="group"
       aria-label="Color theme"
-      className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-0.5"
+      className="inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-0.5"
     >
       {THEME_OPTIONS.map(({ value, label, Icon }) => {
         const isActive = preference === value;
@@ -33,10 +33,10 @@ export function ThemeToggle() {
             aria-label={`Switch theme to ${label}`}
             onClick={() => dispatch(setThemePreference(value))}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+              'inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-xs font-medium transition-all duration-150',
               isActive
-                ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-sm)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             )}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />

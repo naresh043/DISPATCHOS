@@ -24,28 +24,49 @@
 - [x] Organizations, Memberships (`SUSPENDED` + `REVOKED`), Invitations (hashed token + email verification), Org Switcher
 - [x] `requireAuth`, `requireGlobalRole('SUPER_ADMIN')`, `tenantContext`, `requirePermission`, `requireHubScope` middlewares
 - [x] Super Admin Org Governance & Audit Log viewer UI + API
+- [x] `DELETE /api/v1/organizations/members/:id` (revoke membership, forces linked driver `OFFLINE`)
 - [x] **Offline Unit/API Test Gate:** Cross-tenant IDOR (12 scenarios), token-family reuse, concurrent refresh, cookie attrs, & escalation tests
-- [ ] **Live MongoDB `rs0` Integration Test:** Pending live replica-set environment (`pnpm --filter @dispatchos/api test:integration`)
+- [ ] **Live MongoDB `rs0` / Atlas Integration Test:** Pending user configuring `MONGODB_URI` in `.env` (`pnpm --filter @dispatchos/api test:integration`)
+
+## Phase 2.5: ₹0 Redis-Free Baseline
+- [x] `REDIS_ENABLED=false` default in `env.ts` + graceful startup in `server.ts` + `/api/v1/ready` reports `redis.mode: "disabled"`
+- [x] Adapter interfaces in `apps/api/src/adapters/infra/` (`CacheStore`, `DistributedLock`, `JobScheduler`)
+- [x] Docker Compose `redis` moved behind `profiles: ["redis"]`
+- [x] `.env` & `.env.example` prepared with empty `MONGODB_URI=` placeholder for MongoDB Atlas M0
 
 ## Phase 3: Hubs, Geofenced Zones & Drivers
-- [ ] Hubs CRUD with GeoJSON `Point` (`2dsphere`)
-- [ ] Delivery Zones CRUD with GeoJSON `Polygon` + interactive Leaflet polygon editor
-- [ ] Vehicles & Drivers onboarding + availability status (`OFFLINE` | `AVAILABLE` | `ON_BREAK`)
-- [ ] `pnpm seed:demo` script (2 tenants, hubs, zones, 5 drivers, sample deliveries, live demo)
+- [x] Hubs CRUD with GeoJSON `Point` (`2dsphere`) + interactive Leaflet pin picker (`/app/hubs`)
+- [x] Delivery Zones CRUD with GeoJSON `Polygon` + interactive Leaflet polygon drawing & point-in-polygon lookup (`/app/zones`, `GET /api/v1/zones/lookup`)
+- [x] Vehicles & Drivers CRUD + combined new-driver onboarding (`POST /api/v1/drivers/onboard`) + existing-member link + suspend/reactivate/revoke (`/app/drivers`)
+- [x] Mobile-first Driver availability portal (`/driver`, `GET /api/v1/drivers/me`, `PATCH /api/v1/drivers/me/availability`)
+- [x] Hub checkbox selector & member revoke UI in `/app/team`
+- [x] `pnpm seed:demo` script (2 tenants, 3 hubs, 4 polygon zones, 5 vehicles, 5 drivers — idempotent)
+- [x] Shared geo helpers (`haversineDistanceKm`, `isPointInPolygon`, `closePolygonRing`) + unit/API/UI tests
+
+## Phase 3.5: Premium Responsive Command Center UI (v0.3.0)
+- [x] Electric Indigo + Signal Emerald WCAG AA+ light/dark design system (`Plus Jakarta Sans` + `Inter` + `JetBrains Mono`, `color-scheme`, `forced-colors`, `scrollbar-color`)
+- [x] Enterprise desktop sidebar (`264px`) + top command bar + mobile slide-out drawer + quick-commerce fixed bottom tab bar (`AppShell.tsx`)
+- [x] Full-bleed atmospheric Landing Page hero with SVG Hub/Zone grid preview & live API health strip
+- [x] Split-screen Auth showcase (`Login`, `Register`, `Forgot/Reset Password`) with input icons & password visibility toggle
+- [x] Command Center dashboard (`/app`) with real-data Bento KPI cards, live Leaflet coverage map, launch readiness checklist & roadmap strip
+- [x] Container-query responsive stacked tables across Hubs, Drivers, Vehicles, Team, Organizations & Audit Logs + mobile-first Rider Portal (`/driver`)
 
 ## Phase 4: Delivery Requests, Customer Portal & External API
-- [ ] Delivery State Machine + immutable `statusHistory` + `outboxEvents`
-- [ ] `RoutingAdapter` (OSRM + Haversine fallback) & `GeocodingAdapter` (Nominatim + Redis cache)
-- [ ] Intake 1: Business Dashboard manual creation + bulk CSV upload
-- [ ] Intake 2: Customer Booking Portal (`/customer/*`) + saved addresses + quote calculator
-- [ ] Intake 3: External Merchant API (`POST /integrations/deliveries`, `x-api-key`, `idempotency-key`)
+- [x] Delivery State Machine + immutable `statusHistory` + `outboxEvents` + `subscription.usageThisPeriod` atomic increment
+- [x] `RoutingAdapter` (OSRM + Haversine fallback + cache) & `GeocodingAdapter` (Nominatim + polite rate limit + 24h cache)
+- [x] Intake 1: Business Dashboard manual creation (`/app/deliveries`) + RFC-4180 bulk CSV upload (`partial` / `atomic` + template download)
+- [x] Intake 2: Customer Booking Portal (`/customer/book`, `/customer/orders`) + public org slug selector + live quote + cancel + 1–5 star rating
+- [x] Intake 3: External Merchant API (`POST /api/v1/integrations/deliveries`, `x-api-key`, `idempotency-key` replay & mismatch `409`) + Developer UI (`/app/integrations`)
+- [x] Sanitized zero-PII public tracking endpoint & page (`GET /api/v1/track/:trackingToken`, `/track/:trackingToken`)
+- [x] Unit/API/UI test gates passing (59/59 tests across 17 files)
 
 ## Phase 5: Intelligent Dispatch Engine
-- [ ] Scoring engine (`0.40D + 0.25W + 0.15C + 0.10Z + 0.10R`)
-- [ ] Redis distributed lock + MongoDB atomic conditional update (delivery stays `QUEUED` during `OFFERED`; transitions `QUEUED -> ASSIGNED` on accept) + partial unique indexes on `deliveryAssignments`
-- [ ] BullMQ 45s offer-timeout worker + automatic re-offer (up to 3 attempts) + escalation alert
-- [ ] Split-screen Live Dispatch Console + Manual Override (audited)
-- [ ] **Test Gate:** Parallel dispatch concurrency test
+- [x] Deterministic scoring engine (`0.40D + 0.25W + 0.15C + 0.10Z + 0.10R`) with eligibility filtering
+- [x] `InProcessLock` (`DistributedLock` seam) + MongoDB atomic conditional update (delivery stays `QUEUED` during `OFFERED`; transitions `QUEUED -> ASSIGNED` on accept) + named partial unique indexes (`uniq_delivery_offered`, `uniq_delivery_accepted`)
+- [x] ₹0 Redis-free `OfferTimeoutWorker` (2s MongoDB polling) 45s expiry + automatic re-offer cascade (up to 3 attempts) + `dispatch.escalation` outbox event
+- [x] Split-screen responsive Live Dispatch Console (`/app/dispatch`, mobile Queue/Map/Drivers tabs) + Manual Assign/Reassign Override (audited)
+- [x] Driver Portal (`/driver`) Incoming Offer Inbox (45s countdown, Accept/Reject w/ reason) + active delivery milestone progression
+- [x] **Test Gate:** Parallel 5-way `auto-assign` concurrency test, scoring unit tests, cascade/escalation/RBAC API tests, and Dispatch/Driver UI tests passing (**65/65 tests across 19 files**)
 
 ## Phase 6: Live GPS Tracking & Socket.IO
 - [ ] Socket.IO + `@socket.io/redis-adapter` + room authorization handshake

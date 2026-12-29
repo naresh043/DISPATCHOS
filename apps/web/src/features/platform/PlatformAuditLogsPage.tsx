@@ -1,6 +1,8 @@
+import { FileSearch, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Alert } from '@/components/feedback/Alert';
 import { Skeleton } from '@/components/feedback/Skeleton';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import {
@@ -26,32 +28,37 @@ export function PlatformAuditLogsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Security Audit Logs</h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Immutable platform-wide log of authentication, RBAC, and organization governance events.
-        </p>
-      </div>
+      <PageHeader
+        icon={<FileSearch className="h-5 w-5" aria-hidden="true" />}
+        title="Security Audit Logs"
+        description="Immutable platform-wide log of authentication, RBAC, and organization governance events."
+      />
 
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle as="h2">Recent Events</CardTitle>
               <CardDescription>
                 {data ? `${data.total} event(s)` : 'Append-only ledger'}
               </CardDescription>
             </div>
-            <Input
-              value={actionFilter}
-              onChange={(e) => {
-                setActionFilter(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Filter action (e.g. AUTH_TOKEN_REUSE)"
-              className="w-72"
-              aria-label="Filter audit action"
-            />
+            <div className="relative w-full sm:w-72">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                aria-hidden="true"
+              />
+              <Input
+                value={actionFilter}
+                onChange={(e) => {
+                  setActionFilter(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Filter action (e.g. AUTH_TOKEN_REUSE)"
+                className="pl-10 font-mono text-xs"
+                aria-label="Filter audit action"
+              />
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -65,27 +72,34 @@ export function PlatformAuditLogsPage() {
           ) : !data || data.items.length === 0 ? (
             <p className="text-sm text-[var(--text-secondary)]">No audit events found.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-[var(--border-subtle)] text-xs uppercase text-[var(--text-muted)]">
+            <div
+              className="responsive-table-wrap"
+              role="region"
+              tabIndex={0}
+              aria-label="Security audit logs table"
+            >
+              <table className="responsive-table">
+                <thead>
                   <tr>
-                    <th className="py-2 pr-4">Timestamp</th>
-                    <th className="py-2 pr-4">Action</th>
-                    <th className="py-2 pr-4">Resource</th>
-                    <th className="py-2 pr-4">Role</th>
-                    <th className="py-2">Request ID</th>
+                    <th>Timestamp</th>
+                    <th>Action</th>
+                    <th>Resource</th>
+                    <th>Role</th>
+                    <th>Request ID</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
+                <tbody>
                   {data.items.map((log) => (
                     <tr key={log.id}>
-                      <td className="whitespace-nowrap py-2.5 pr-4 text-xs text-[var(--text-secondary)]">
+                      <td className="whitespace-nowrap tabular-nums text-xs text-[var(--text-secondary)]">
                         {new Date(log.createdAt).toLocaleString()}
                       </td>
-                      <td className="py-2.5 pr-4">
+                      <td data-label="Action">
                         <Badge
                           variant={
-                            log.action.includes('REUSE') || log.action.includes('SUSPEND')
+                            log.action.includes('REUSE') ||
+                            log.action.includes('SUSPEND') ||
+                            log.action.includes('REVOKED')
                               ? 'danger'
                               : 'neutral'
                           }
@@ -93,11 +107,13 @@ export function PlatformAuditLogsPage() {
                           {log.action}
                         </Badge>
                       </td>
-                      <td className="py-2.5 pr-4 text-xs">
+                      <td data-label="Resource" className="font-mono text-xs">
                         {log.resourceType}:{log.resourceId.slice(-8)}
                       </td>
-                      <td className="py-2.5 pr-4 text-xs">{log.actorRole}</td>
-                      <td className="py-2.5 font-mono text-xs text-[var(--text-muted)]">
+                      <td data-label="Role" className="text-xs font-medium">
+                        {log.actorRole}
+                      </td>
+                      <td data-label="Request ID" className="font-mono text-xs text-[var(--text-muted)]">
                         {log.requestId.slice(0, 12)}
                       </td>
                     </tr>

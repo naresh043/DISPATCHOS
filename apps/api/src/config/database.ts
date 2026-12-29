@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 export interface DependencyHealth {
   ok: boolean;
   latencyMs: number;
+  mode?: 'enabled' | 'disabled';
   error?: string;
 }
 

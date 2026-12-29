@@ -4,7 +4,13 @@ import {
   VEHICLE_STATUSES,
   VEHICLE_TYPES,
 } from '../types/fleet.js';
-import { geoPointSchema, geoPolygonSchema, objectIdSchema } from './common.js';
+import { MEMBERSHIP_STATUSES } from '../types/organization.js';
+import {
+  geoPointSchema,
+  geoPolygonSchema,
+  objectIdSchema,
+  paginationQuerySchema,
+} from './common.js';
 
 export const createHubSchema = z
   .object({
@@ -89,6 +95,79 @@ export const updateDriverAvailabilitySchema = z
   })
   .strict();
 
+export const onboardDriverSchema = z
+  .object({
+    firstName: z.string().trim().min(2).max(60),
+    lastName: z.string().trim().max(60).optional().default(''),
+    email: z.string().trim().toLowerCase().email().max(255),
+    phone: z.string().trim().min(7).max(20),
+    password: z
+      .string()
+      .min(10, 'Password must be at least 10 characters')
+      .max(128)
+      .optional(),
+    hubId: objectIdSchema,
+    vehicleId: objectIdSchema.nullable().default(null),
+    isVerified: z.boolean().default(true),
+    maxConcurrentDeliveries: z.number().int().min(1).max(10).default(2),
+  })
+  .strict();
+
+export const updateDriverMembershipStatusSchema = z
+  .object({
+    status: z.enum([
+      MEMBERSHIP_STATUSES.ACTIVE,
+      MEMBERSHIP_STATUSES.SUSPENDED,
+      MEMBERSHIP_STATUSES.REVOKED,
+    ]),
+    reason: z.string().trim().min(3).max(300).optional(),
+  })
+  .strict();
+
+export const zoneLookupQuerySchema = z.object({
+  lat: z.coerce.number().min(-90).max(90),
+  lng: z.coerce.number().min(-180).max(180),
+});
+
+export const hubsFilterQuerySchema = paginationQuerySchema.extend({
+  isActive: z
+    .preprocess((v) => {
+      if (v === 'true') return true;
+      if (v === 'false') return false;
+      return v;
+    }, z.boolean())
+    .optional(),
+  search: z.string().trim().max(120).optional(),
+});
+
+export const zonesFilterQuerySchema = paginationQuerySchema.extend({
+  hubId: objectIdSchema.optional(),
+  isActive: z
+    .preprocess((v) => {
+      if (v === 'true') return true;
+      if (v === 'false') return false;
+      return v;
+    }, z.boolean())
+    .optional(),
+});
+
+export const vehiclesFilterQuerySchema = paginationQuerySchema.extend({
+  status: z.enum(vehicleStatuses).optional(),
+  type: z.enum(vehicleTypes).optional(),
+});
+
+export const driversFilterQuerySchema = paginationQuerySchema.extend({
+  hubId: objectIdSchema.optional(),
+  availabilityStatus: z.enum(availabilityValues).optional(),
+  isVerified: z
+    .preprocess((v) => {
+      if (v === 'true') return true;
+      if (v === 'false') return false;
+      return v;
+    }, z.boolean())
+    .optional(),
+});
+
 export type CreateHubInput = z.infer<typeof createHubSchema>;
 export type UpdateHubInput = z.infer<typeof updateHubSchema>;
 export type CreateZoneInput = z.infer<typeof createZoneSchema>;
@@ -96,7 +175,16 @@ export type UpdateZoneInput = z.infer<typeof updateZoneSchema>;
 export type CreateVehicleInput = z.infer<typeof createVehicleSchema>;
 export type UpdateVehicleInput = z.infer<typeof updateVehicleSchema>;
 export type CreateDriverInput = z.infer<typeof createDriverSchema>;
+export type OnboardDriverInput = z.infer<typeof onboardDriverSchema>;
 export type UpdateDriverInput = z.infer<typeof updateDriverSchema>;
 export type UpdateDriverAvailabilityInput = z.infer<
   typeof updateDriverAvailabilitySchema
 >;
+export type UpdateDriverMembershipStatusInput = z.infer<
+  typeof updateDriverMembershipStatusSchema
+>;
+export type ZoneLookupQueryInput = z.infer<typeof zoneLookupQuerySchema>;
+export type HubsFilterQueryInput = z.infer<typeof hubsFilterQuerySchema>;
+export type ZonesFilterQueryInput = z.infer<typeof zonesFilterQuerySchema>;
+export type VehiclesFilterQueryInput = z.infer<typeof vehiclesFilterQuerySchema>;
+export type DriversFilterQueryInput = z.infer<typeof driversFilterQuerySchema>;

@@ -6,6 +6,8 @@ import {
   loginSchema,
   type LoginInput,
 } from '@dispatchos/shared';
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Alert } from '@/components/feedback/Alert';
@@ -20,12 +22,14 @@ import {
 } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
+import { AuthLayout } from '@/features/auth/AuthLayout';
 import { useLoginMutation } from '@/services/api/authApi';
 import { normalizeApiError } from '@/services/api/baseApi';
 
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [showPassword, setShowPassword] = useState(false);
   const [login, { isLoading, error }] = useLoginMutation();
   const normalizedError = error ? normalizeApiError(error) : null;
 
@@ -54,6 +58,14 @@ export function LoginPage() {
         navigate('/app', { replace: true });
         return;
       }
+      if (hasPermissionInList(result.session.permissions, PERMISSIONS.DRIVERS_SELF_MANAGE)) {
+        navigate('/driver', { replace: true });
+        return;
+      }
+      if (result.session.tenantRole === 'CUSTOMER' || !result.session.activeOrganizationId) {
+        navigate('/customer/orders', { replace: true });
+        return;
+      }
       navigate('/profile', { replace: true });
     } catch {
       // Displayed via RTK Query error state
@@ -61,10 +73,12 @@ export function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md py-6">
-      <Card>
-        <CardHeader>
-          <CardTitle as="h1">Sign in to DispatchOS</CardTitle>
+    <AuthLayout>
+      <Card className="shadow-[var(--shadow-md)]">
+        <CardHeader className="space-y-1.5">
+          <CardTitle as="h1" className="text-xl">
+            Sign in to DispatchOS
+          </CardTitle>
           <CardDescription>
             Access your workspace using your email and password.
           </CardDescription>
@@ -81,15 +95,22 @@ export function LoginPage() {
               <Label htmlFor="login-email" required>
                 Email address
               </Label>
-              <Input
-                id="login-email"
-                type="email"
-                placeholder="dispatcher@company.com"
-                autoComplete="email"
-                hasError={Boolean(errors.email)}
-                aria-describedby={errors.email ? 'login-email-err' : undefined}
-                {...register('email')}
-              />
+              <div className="relative">
+                <Mail
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="login-email"
+                  type="email"
+                  placeholder="owner@metrorush.local"
+                  autoComplete="email"
+                  className="pl-10"
+                  hasError={Boolean(errors.email)}
+                  aria-describedby={errors.email ? 'login-email-err' : undefined}
+                  {...register('email')}
+                />
+              </div>
               {errors.email ? (
                 <p id="login-email-err" className="text-xs text-[var(--status-danger)]">
                   {errors.email.message}
@@ -104,20 +125,39 @@ export function LoginPage() {
                 </Label>
                 <Link
                   to="/forgot-password"
-                  className="text-xs font-medium text-[var(--accent-primary)] hover:underline"
+                  className="text-xs font-semibold text-[var(--accent-primary)] hover:underline"
                 >
                   Forgot password?
                 </Link>
               </div>
-              <Input
-                id="login-password"
-                type="password"
-                placeholder="Enter password"
-                autoComplete="current-password"
-                hasError={Boolean(errors.password)}
-                aria-describedby={errors.password ? 'login-password-err' : undefined}
-                {...register('password')}
-              />
+              <div className="relative">
+                <Lock
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Enter password"
+                  autoComplete="current-password"
+                  className="pr-10 pl-10"
+                  hasError={Boolean(errors.password)}
+                  aria-describedby={errors.password ? 'login-password-err' : undefined}
+                  {...register('password')}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-md p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
               {errors.password ? (
                 <p
                   id="login-password-err"
@@ -128,7 +168,7 @@ export function LoginPage() {
               ) : null}
             </div>
 
-            <Button type="submit" className="w-full" isLoading={isLoading}>
+            <Button type="submit" size="lg" className="w-full" isLoading={isLoading}>
               Sign In
             </Button>
           </form>
@@ -137,12 +177,12 @@ export function LoginPage() {
           <span>Need an account?</span>
           <Link
             to="/register"
-            className="font-medium text-[var(--accent-primary)] hover:underline"
+            className="font-semibold text-[var(--accent-primary)] hover:underline"
           >
             Create workspace
           </Link>
         </CardFooter>
       </Card>
-    </div>
+    </AuthLayout>
   );
 }

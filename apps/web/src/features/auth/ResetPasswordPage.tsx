@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { resetPasswordSchema, type ResetPasswordInput } from '@dispatchos/shared';
+import { KeyRound, Lock } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Alert } from '@/components/feedback/Alert';
@@ -14,6 +15,7 @@ import {
 } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
+import { AuthLayout } from '@/features/auth/AuthLayout';
 import { useResetPasswordMutation } from '@/services/api/authApi';
 import { normalizeApiError } from '@/services/api/baseApi';
 
@@ -42,10 +44,12 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md py-6">
-      <Card>
-        <CardHeader>
-          <CardTitle as="h1">Reset password</CardTitle>
+    <AuthLayout>
+      <Card className="shadow-[var(--shadow-md)]">
+        <CardHeader className="space-y-1.5">
+          <CardTitle as="h1" className="text-xl">
+            Reset password
+          </CardTitle>
           <CardDescription>
             Choose a new password. Existing sessions will be signed out.
           </CardDescription>
@@ -56,7 +60,7 @@ export function ResetPasswordPage() {
               <Alert variant="success" title="Password updated">
                 Your password has been reset and all prior sessions were revoked.
               </Alert>
-              <Link to="/login" className={buttonVariants({ className: 'w-full' })}>
+              <Link to="/login" className={buttonVariants({ size: 'lg', className: 'w-full' })}>
                 Sign in with new password
               </Link>
             </div>
@@ -72,12 +76,19 @@ export function ResetPasswordPage() {
                 <Label htmlFor="reset-token" required>
                   Reset token
                 </Label>
-                <Input
-                  id="reset-token"
-                  placeholder="Paste reset token"
-                  hasError={Boolean(errors.token)}
-                  {...register('token')}
-                />
+                <div className="relative">
+                  <KeyRound
+                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    id="reset-token"
+                    placeholder="Paste reset token"
+                    className="pl-10 font-mono text-xs"
+                    hasError={Boolean(errors.token)}
+                    {...register('token')}
+                  />
+                </div>
                 {errors.token ? (
                   <p className="text-xs text-[var(--status-danger)]">
                     {errors.token.message}
@@ -89,13 +100,20 @@ export function ResetPasswordPage() {
                 <Label htmlFor="reset-password" required>
                   New password
                 </Label>
-                <Input
-                  id="reset-password"
-                  type="password"
-                  placeholder="At least 8 characters"
-                  hasError={Boolean(errors.newPassword)}
-                  {...register('newPassword')}
-                />
+                <div className="relative">
+                  <Lock
+                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    id="reset-password"
+                    type="password"
+                    placeholder="At least 8 characters"
+                    className="pl-10"
+                    hasError={Boolean(errors.newPassword)}
+                    {...register('newPassword')}
+                  />
+                </div>
                 {errors.newPassword ? (
                   <p className="text-xs text-[var(--status-danger)]">
                     {errors.newPassword.message}
@@ -103,7 +121,7 @@ export function ResetPasswordPage() {
                 ) : null}
               </div>
 
-              <Button type="submit" className="w-full" isLoading={isLoading}>
+              <Button type="submit" size="lg" className="w-full" isLoading={isLoading}>
                 Reset Password
               </Button>
             </form>
@@ -111,11 +129,11 @@ export function ResetPasswordPage() {
         </CardContent>
         <CardFooter className="justify-between text-xs text-[var(--text-secondary)]">
           <span>Back to sign in</span>
-          <Link to="/login" className="font-medium text-[var(--accent-primary)] hover:underline">
+          <Link to="/login" className="font-semibold text-[var(--accent-primary)] hover:underline">
             Sign In
           </Link>
         </CardFooter>
       </Card>
-    </div>
+    </AuthLayout>
   );
 }

@@ -1,7 +1,8 @@
-import { LogOut, ShieldCheck } from 'lucide-react';
+import { LogOut, ShieldCheck, UserCircle2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Alert } from '@/components/feedback/Alert';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import {
@@ -56,31 +57,30 @@ export function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Account Profile</h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Manage your session, active workspace, and permissions.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            onClick={handleLogout}
-            isLoading={isLoggingOut}
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            <span>Sign out</span>
-          </Button>
-          <Button
-            variant="danger"
-            onClick={handleLogoutAll}
-            isLoading={isLoggingOutAll}
-          >
-            Sign out all devices
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        icon={<UserCircle2 className="h-5 w-5" aria-hidden="true" />}
+        title="Account Profile"
+        description="Manage your session, active workspace, and effective permissions."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              onClick={handleLogout}
+              isLoading={isLoggingOut}
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span>Sign out</span>
+            </Button>
+            <Button
+              variant="danger"
+              onClick={handleLogoutAll}
+              isLoading={isLoggingOutAll}
+            >
+              Sign out all devices
+            </Button>
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>

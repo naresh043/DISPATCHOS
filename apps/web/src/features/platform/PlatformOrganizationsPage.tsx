@@ -1,8 +1,10 @@
 import type { OrganizationDto, OrganizationStatus } from '@dispatchos/shared';
+import { Building2, Search } from 'lucide-react';
 import { useState } from 'react';
 import { useAppDispatch } from '@/app/hooks';
 import { Alert } from '@/components/feedback/Alert';
 import { Skeleton } from '@/components/feedback/Skeleton';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import {
@@ -61,16 +63,15 @@ export function PlatformOrganizationsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Platform Organizations</h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Approve, activate, inspect, or suspend tenant organizations.
-        </p>
-      </div>
+      <PageHeader
+        icon={<Building2 className="h-5 w-5" aria-hidden="true" />}
+        title="Platform Organizations"
+        description="Approve, activate, inspect, or suspend tenant organizations across DispatchOS."
+      />
 
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle as="h2">All Tenants</CardTitle>
               <CardDescription>
@@ -78,16 +79,22 @@ export function PlatformOrganizationsPage() {
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Input
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Search name or slug..."
-                className="w-52"
-                aria-label="Search organizations"
-              />
+              <div className="relative w-full sm:w-56">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  aria-hidden="true"
+                />
+                <Input
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Search name or slug..."
+                  className="pl-10"
+                  aria-label="Search organizations"
+                />
+              </div>
               <select
                 value={statusFilter}
                 onChange={(e) => {
@@ -95,7 +102,7 @@ export function PlatformOrganizationsPage() {
                   setPage(1);
                 }}
                 aria-label="Filter by status"
-                className="h-10 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+                className="h-10 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
               >
                 <option value="">All statuses</option>
                 <option value="PENDING">PENDING</option>
@@ -122,25 +129,32 @@ export function PlatformOrganizationsPage() {
               No organizations match the current filter.
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-[var(--border-subtle)] text-xs uppercase text-[var(--text-muted)]">
+            <div
+              className="responsive-table-wrap"
+              role="region"
+              tabIndex={0}
+              aria-label="Platform organizations table"
+            >
+              <table className="responsive-table">
+                <thead>
                   <tr>
-                    <th className="py-2 pr-4">Organization</th>
-                    <th className="py-2 pr-4">Type</th>
-                    <th className="py-2 pr-4">Status</th>
-                    <th className="py-2 text-right">Actions</th>
+                    <th>Organization</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th className="text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
+                <tbody>
                   {data.items.map((org) => (
                     <tr key={org.id}>
-                      <td className="py-3 pr-4">
-                        <p className="font-medium">{org.name}</p>
-                        <p className="text-xs text-[var(--text-muted)]">{org.slug}</p>
+                      <td>
+                        <div>
+                          <p className="font-semibold text-[var(--text-primary)]">{org.name}</p>
+                          <p className="font-mono text-xs text-[var(--text-muted)]">{org.slug}</p>
+                        </div>
                       </td>
-                      <td className="py-3 pr-4">{org.organizationType}</td>
-                      <td className="py-3 pr-4">
+                      <td data-label="Type">{org.organizationType}</td>
+                      <td data-label="Status">
                         <Badge
                           variant={
                             org.status === 'ACTIVE'
@@ -153,7 +167,7 @@ export function PlatformOrganizationsPage() {
                           {org.status}
                         </Badge>
                       </td>
-                      <td className="py-3 text-right">
+                      <td data-label="Actions" className="text-right">
                         <div className="inline-flex flex-wrap justify-end gap-2">
                           <Button
                             size="sm"

@@ -99,7 +99,8 @@ Error responses follow the same shape with `success: false`, `error: { code, det
 | `GET` | `/api/v1/zones` | `zones.read` | List geofenced delivery zones |
 | `POST` | `/api/v1/zones` | `zones.write` | Create GeoJSON `Polygon` zone with pricing & SLA minutes |
 | `PATCH` | `/api/v1/zones/:id` | `zones.write` | Update zone polygon or fees |
-| `DELETE` | `/api/v1/zones/:id` | `zones.write` | Soft-disable or delete zone |
+| `GET` | `/api/v1/zones/lookup?lat=&lng=` | `zones.read` | Point-in-polygon geofence lookup (MongoDB `$geoIntersects` / ray-casting) |
+| `DELETE` | `/api/v1/zones/:id` | `zones.write` | Soft-disable delivery zone (`isActive: false`) |
 
 ### 2.7 Vehicles & Drivers (`/vehicles`, `/drivers`)
 | Method | Path | Permission | Description |
@@ -108,15 +109,23 @@ Error responses follow the same shape with `success: false`, `error: { code, det
 | `POST` | `/api/v1/vehicles` | `drivers.manage` | Register vehicle (`BIKE`, `SCOOTER`, `CAR`, `VAN`) |
 | `PATCH` | `/api/v1/vehicles/:id` | `drivers.manage` | Update capacity or maintenance status |
 | `GET` | `/api/v1/drivers` | `drivers.read` | List drivers + live Redis availability/location summary |
-| `POST` | `/api/v1/drivers` | `drivers.manage` + `planLimit('drivers')` | Onboard driver profile linked to user, hub, and vehicle |
+| `POST` | `/api/v1/drivers` | `drivers.manage` + `planLimit('drivers')` | Onboard driver profile linked to existing `DELIVERY_PARTNER` member, hub, and vehicle |
+| `POST` | `/api/v1/drivers/onboard` | `drivers.manage` + `planLimit('drivers')` | Atomically create new `User` + `Membership` (`DELIVERY_PARTNER`) + `Driver` (+ setup email if no password) |
 | `PATCH` | `/api/v1/drivers/:id` | `drivers.manage` | Verify driver, reassign hub/vehicle, adjust capacity |
-| `PATCH` | `/api/v1/drivers/me/availability` | `drivers.self.manage` | Toggle `OFFLINE` / `AVAILABLE` / `ON_BREAK` |
+| `PATCH` | `/api/v1/drivers/:id/membership-status` | `drivers.manage` | Suspend, reactivate, or revoke driver membership (forces `OFFLINE` on non-ACTIVE) |
+| `GET` | `/api/v1/drivers/me` | `drivers.self.manage` | Fetch authenticated driver's fleet profile |
+| `PATCH` | `/api/v1/drivers/me/availability` | `drivers.self.manage` | Toggle `OFFLINE` / `AVAILABLE` / `ON_BREAK` (requires verified profile for `AVAILABLE`) |
 | `GET` | `/api/v1/drivers/me/assignments` | `drivers.self.manage` | Fetch pending offers and active/past assigned jobs |
 | `GET` | `/api/v1/drivers/me/earnings` | `drivers.self.manage` | Summary of completed deliveries, COD collected, reliability |
 
 ### 2.8 Deliveries, Customer Booking & External Integrations
 | Method | Path | Auth / Permission | Description |
 | :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/deliveries/organizations/public` | Public | Safe list of active delivery provider slugs for Customer Booking Portal |
+| `GET` | `/api/v1/deliveries/customer/mine` | Authenticated | Customer's own orders across providers |
+| `POST` | `/api/v1/deliveries/customer/book` | Authenticated | Customer booking by `organizationSlug` (auto-creates `CUSTOMER` membership) |
+| `POST` | `/api/v1/deliveries/customer/:id/cancel` | Authenticated (Owner) | Cancel eligible customer order (`CREATED`/`QUEUED`/`ASSIGNED`) |
+| `GET` | `/api/v1/geocode/search?q=` & `/reverse?lat=&lng=` | Authenticated | Backend Nominatim geocoding proxy (24h cached) |
 | `GET` | `/api/v1/deliveries` | `deliveries.read` | Paginated search/filter (strictly scoped by org/hub/driver/customer) |
 | `POST` | `/api/v1/deliveries` | `deliveries.create` + `planLimit('monthlyDeliveries')` | Create delivery job (Business dashboard or Customer booking) |
 | `POST` | `/api/v1/deliveries/quote` | Authenticated | Calculate OSRM/Haversine distance, ETA, and zone fee breakdown |
@@ -131,11 +140,13 @@ Error responses follow the same shape with `success: false`, `error: { code, det
 ### 2.9 Dispatch Engine (`/dispatch`)
 | Method | Path | Permission | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/dispatch/queue` | `dispatch.read` | Unassigned `QUEUED` deliveries + eligible drivers |
+| `GET` | `/api/v1/dispatch/queue` | `dispatch.read` | Unassigned `QUEUED` deliveries + active 45s offers + tenant/hub driver roster |
+| `GET` | `/api/v1/dispatch/deliveries/:deliveryId/candidates` | `dispatch.read` | Deterministically scored & ranked candidate drivers (`D/W/C/Z/R` breakdown) |
 | `POST` | `/api/v1/dispatch/assign` | `dispatch.assign` | Manual assignment or reassignment override (audited); transitions `QUEUED -> ASSIGNED` |
-| `POST` | `/api/v1/dispatch/auto-assign` | `dispatch.assign` + `planLimit('autoDispatch')` | Score candidates, acquire Redis/Mongo lock, create 45s `OFFERED` assignment while delivery remains `QUEUED` |
+| `POST` | `/api/v1/dispatch/auto-assign` | `dispatch.assign` + `planLimit('autoDispatch')` | Score candidates, acquire distributed lock, create 45s `OFFERED` assignment while delivery remains `QUEUED` |
 | `POST` | `/api/v1/dispatch/offers/:assignmentId/accept` | `dispatch.offer.respond` (Assignee) | Accept `OFFERED` assignment atomically; sets assignment `ACCEPTED` and delivery `QUEUED -> ASSIGNED` |
 | `POST` | `/api/v1/dispatch/offers/:assignmentId/reject` | `dispatch.offer.respond` (Assignee) | Reject with reason; assignment `REJECTED`, delivery stays `QUEUED`, cascades to next candidate |
+| `GET` | `/api/v1/dispatch/drivers/me/assignments` | `drivers.self.manage` | Pending incoming offers, active deliveries & recent assignments (aliased at `GET /api/v1/drivers/me/assignments`) |
 
 ### 2.10 Tracking, Lifecycle Execution & Proof of Delivery (POD)
 | Method | Path | Auth / Permission | Description |

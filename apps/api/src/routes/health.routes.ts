@@ -6,11 +6,11 @@ import { sendError, sendSuccess } from '../utils/response.js';
 
 export interface ReadinessChecks {
   checkMongo: () => Promise<DependencyHealth>;
-  checkRedis: () => Promise<DependencyHealth>;
+  checkRedis?: () => Promise<DependencyHealth>;
 }
 
 export function createHealthRouter(options: {
-  env: Pick<AppEnv, 'NODE_ENV'>;
+  env: Pick<AppEnv, 'NODE_ENV' | 'REDIS_ENABLED'>;
   readinessChecks: ReadinessChecks;
 }): Router {
   const router = Router();
@@ -23,6 +23,7 @@ export function createHealthRouter(options: {
         status: 'ok',
         service: '@dispatchos/api',
         environment: options.env.NODE_ENV,
+        redisEnabled: options.env.REDIS_ENABLED,
         uptimeSeconds: Math.floor(process.uptime()),
         timestamp: new Date().toISOString(),
       },
@@ -31,10 +32,11 @@ export function createHealthRouter(options: {
 
   router.get('/ready', async (req, res, next) => {
     try {
-      const [mongo, redis] = await Promise.all([
-        options.readinessChecks.checkMongo(),
-        options.readinessChecks.checkRedis(),
-      ]);
+      const mongo = await options.readinessChecks.checkMongo();
+      const redis: DependencyHealth =
+        options.env.REDIS_ENABLED && options.readinessChecks.checkRedis
+          ? await options.readinessChecks.checkRedis()
+          : { ok: true, latencyMs: 0, mode: 'disabled' };
 
       if (mongo.ok && redis.ok) {
         sendSuccess(req, res, {

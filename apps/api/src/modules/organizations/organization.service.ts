@@ -461,4 +461,95 @@ export class OrganizationService {
       : null;
     return toMembershipDto(updated, targetUser);
   }
+
+  public async revokeMember(
+    tenant: TenantContext,
+    actorUser: UserRecord,
+    membershipId: string,
+    meta: RequestMeta
+  ): Promise<MembershipDto> {
+    const target = await this.repos.memberships.findByOrgAndId(
+      tenant.organizationId,
+      membershipId
+    );
+    if (!target) {
+      throw new AppError({
+        code: ERROR_CODES.RESOURCE_NOT_FOUND,
+        message: 'Membership not found in this organization',
+      });
+    }
+
+    if (target.userId === actorUser.id) {
+      throw new AppError({
+        code: ERROR_CODES.FORBIDDEN_INSUFFICIENT_PERMISSION,
+        message: 'You cannot revoke your own membership',
+      });
+    }
+
+    if (target.role === TENANT_ROLES.BUSINESS_OWNER) {
+      throw new AppError({
+        code: ERROR_CODES.FORBIDDEN_INSUFFICIENT_PERMISSION,
+        message: 'Organization owner membership cannot be revoked',
+      });
+    }
+
+    if (!canActorAssignTenantRole(tenant.role, target.role)) {
+      throw new AppError({
+        code: ERROR_CODES.FORBIDDEN_INSUFFICIENT_PERMISSION,
+        message: `Role ${tenant.role} is not authorized to revoke membership with role ${target.role}`,
+      });
+    }
+
+    if (target.status === MEMBERSHIP_STATUSES.REVOKED) {
+      const user = target.userId ? await this.repos.users.findById(target.userId) : null;
+      return toMembershipDto(target, user);
+    }
+
+    const revoked = await this.repos.memberships.updateStatus(
+      tenant.organizationId,
+      membershipId,
+      MEMBERSHIP_STATUSES.REVOKED
+    );
+    if (!revoked) {
+      throw new AppError({
+        code: ERROR_CODES.RESOURCE_NOT_FOUND,
+        message: 'Membership not found',
+      });
+    }
+
+    // If this user also has a driver profile in this org, force them OFFLINE immediately
+    if (revoked.userId) {
+      const driver = await this.repos.drivers.findByOrgAndUser(
+        tenant.organizationId,
+        revoked.userId
+      );
+      if (driver && driver.availabilityStatus !== 'OFFLINE') {
+        await this.repos.drivers.updateByOrgAndId(tenant.organizationId, driver.id, {
+          availabilityStatus: 'OFFLINE',
+        });
+      }
+    }
+
+    await this.repos.auditLogs.append({
+      actorUserId: actorUser.id,
+      organizationId: tenant.organizationId,
+      actorRole: tenant.role,
+      action: 'MEMBER_REVOKED',
+      resourceType: 'Membership',
+      resourceId: revoked.id,
+      metadata: {
+        previousStatus: target.status,
+        role: target.role,
+        inviteEmail: target.inviteEmail,
+      },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      requestId: meta.requestId,
+    });
+
+    const targetUser = revoked.userId
+      ? await this.repos.users.findById(revoked.userId)
+      : null;
+    return toMembershipDto(revoked, targetUser);
+  }
 }

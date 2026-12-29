@@ -1,4 +1,5 @@
 import type { EntityId, GeoPoint, GeoPolygon, ISODateString } from './common.js';
+import type { MembershipStatus } from './organization.js';
 
 export interface HubDto {
   id: EntityId;
@@ -81,6 +82,23 @@ export interface DriverDto {
   maxConcurrentDeliveries: number;
   reliabilityScore: number;
   totalDeliveries: number;
+  user?: {
+    id: EntityId;
+    name: string;
+    email: string;
+    phone: string;
+    isActive: boolean;
+  };
+  hubName?: string;
+  vehiclePlate?: string | null;
+  membershipStatus?: MembershipStatus;
   createdAt: ISODateString;
   updatedAt: ISODateString;
+}
+
+export interface ZoneLookupResultDto {
+  matched: boolean;
+  point: GeoPoint;
+  zone: DeliveryZoneDto | null;
+  hub: HubDto | null;
 }

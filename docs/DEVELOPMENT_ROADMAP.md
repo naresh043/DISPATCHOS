@@ -14,7 +14,11 @@
 
 ---
 
-## Phase 0 — Workspace Audit & Architecture Docs (Current)
+## 0. Current Baseline & ₹0 Redis-Free Mode
+- **Default Runtime (`REDIS_ENABLED=false`):** Runs on **MongoDB Atlas M0** (or local `rs0`) + a single Render/Node API instance + Vercel/Netlify static SPA — literally ₹0 with no Redis hosting required.
+- **Adapter Seams (`apps/api/src/adapters/infra/`):** `CacheStore` (`InMemoryCacheStore`), `DistributedLock` (`InProcessLock` backed by MongoDB transactions & partial unique indexes), and `JobScheduler` (MongoDB polling worker arriving in Phase 5, swappable for BullMQ/Redis when `REDIS_ENABLED=true`).
+
+## Phase 0 — Workspace Audit & Architecture Docs (Complete)
 - Inspect workspace and local toolchain (`node`, `pnpm`, `docker`).
 - Establish monorepo layout, Docker services, and security/multi-tenancy boundaries.
 - Produce `docs/PRD.md`, `docs/SYSTEM_ARCHITECTURE.md`, `docs/DATABASE_DESIGN.md`, `docs/API_SPECIFICATION.md`, `docs/SECURITY_ARCHITECTURE.md`, `docs/DEVELOPMENT_ROADMAP.md`, and `docs/FEATURE_CHECKLIST.md`.
@@ -28,32 +32,34 @@
 - Bootstrap `apps/web`: React + Vite + Tailwind + Redux Toolkit + RTK Query `baseApi` + React Router + dark/light theme shell + UI primitives.
 - **Gate:** `docker-compose up -d`, `/ready` returns 200, React shell renders, `typecheck`/`lint`/`build` pass.
 
-## Phase 2 — Auth, RBAC & Multi-Tenancy (Implemented; Live DB `rs0` Test Pending)
+## Phase 2 — Auth, RBAC & Multi-Tenancy (Complete; Live DB `rs0` Test Pending)
 - Implement `users`, `refreshTokens` (family reuse detection), `passwordResetTokens`, `organizations`, `memberships`, `subscriptions` (minimal default FREE record), `auditLogs` (immutable).
-- Implement `/auth/*` (including `logout-all`, `Path=/api/v1/auth` cookie scoping, Origin + `x-dispatchos-csrf` checks), `/organizations/*` (including `/invitations/accept`), `/platform/organizations`, `/platform/audit-logs`.
+- Implement `/auth/*` (including `logout-all`, `Path=/api/v1/auth` cookie scoping, Origin + `x-dispatchos-csrf` checks), `/organizations/*` (including `/invitations/accept` and `DELETE /members/:id` revoke), `/platform/organizations`, `/platform/audit-logs`.
 - Implement `requireAuth`, `requireGlobalRole('SUPER_ADMIN')`, `tenantContext`, `requirePermission`, `requireHubScope` middleware backed by the 29 canonical permissions in `packages/shared`.
 - Build Auth pages (Login, Register, Forgot/Reset Password, Accept Invitation, Unauthorized, Profile + Org Switcher), in-memory access token storage + RTK Query single-flight refresh mutex, Business Settings & Team UI, and Super Admin Organization Governance & Audit Log UI.
 - **Test Gate:** Offline unit/API suite (12 cross-tenant IDOR scenarios, 10 refresh-token security scenarios, cookie attributes, privilege escalation, schema/index definitions, frontend mutex & route guards); live replica-set test suite ready via `pnpm --filter @dispatchos/api test:integration` with `TEST_MONGODB_URI`.
 
-## Phase 3 — Hubs, Geofenced Zones & Drivers
-- Implement `hubs` (`2dsphere`), `deliveryZones` (GeoJSON `Polygon`), `vehicles`, `drivers`.
-- Build Leaflet interactive Hub & Polygon Zone editor in Business Portal + Driver/Vehicle onboarding & availability UI.
-- Implement `pnpm seed:demo` (2 tenants, hubs, polygon zones, 5 drivers, sample deliveries, active tracking demo).
-- **Gate:** Geospatial point-in-polygon zone lookup & hub scoping verified via integration tests.
+## Phase 3 — Hubs, Geofenced Zones & Drivers (Complete; Live DB `rs0` Test Pending)
+- Implemented `hubs` (`2dsphere`), `deliveryZones` (GeoJSON `Polygon` + `$geoIntersects` / ray-casting lookup), `vehicles`, `drivers`.
+- Implemented combined driver onboarding (`POST /api/v1/drivers/onboard` — User + Membership + Driver in one transaction) plus existing-member linking (`POST /api/v1/drivers`) and driver access suspend/reactivate/revoke (`PATCH /api/v1/drivers/:id/membership-status`).
+- Built Leaflet interactive Hub pin editor, Zone polygon drawing + live point-in-polygon lookup tool, Fleet/Drivers/Vehicles UI, Hub checkbox selector & revoke flow on Team page, and mobile-first `/driver` availability portal.
+- Implemented idempotent `pnpm seed:demo` (2 tenants: MetroRush Bengaluru & QuickMed Mumbai, 3 hubs, 4 polygon zones, 5 vehicles, 5 drivers).
+- **Gate:** Verified offline via `@dispatchos/shared` geo tests, API tenant/hub-scope/onboard/suspend/revoke tests, web route/UI tests, typecheck, and production build; live Atlas/rs0 check pending `MONGODB_URI`.
 
-## Phase 4 — Delivery Requests, Customer Portal & External API Intake
-- Implement `deliveries`, `apiKeys`, `idempotencyKeys`, `outboxEvents`.
-- Implement `RoutingAdapter` (OSRM + Haversine fallback) and `GeocodingAdapter` (Nominatim + Redis cache).
-- Implement Business manual + bulk CSV delivery creation, Customer Booking Portal (`/customer/*`), and External Merchant Intake (`POST /api/v1/integrations/deliveries` with `x-api-key` + `idempotency-key`).
-- Enforce delivery state machine transitions and immutable `statusHistory`.
-- **Gate:** Integration tests for all 3 intake channels, CSV error reporting, and invalid state transition rejection (`400`/`409`).
+## Phase 4 — Delivery Requests, Customer Portal & External API Intake (Complete; Live DB `rs0` Test Pending)
+- Implemented `deliveries`, `apiKeys` (SHA-256 + AES-256-GCM webhook secret), `idempotencyKeys` (24h TTL + payload hash mismatch `409`), and `outboxEvents`.
+- Implemented `OsrmRoutingAdapter` (+ Haversine fallback + 10m cache) and `NominatimGeocodingAdapter` (+ 1 req/s spacing + 24h cache) proxied via `/api/v1/geocode/*`.
+- Implemented all 3 intake channels: Business dashboard manual + RFC-4180 bulk CSV (`partial`/`atomic`), Customer Booking Portal (`/customer/book`, `/customer/orders`, auto-ensures `CUSTOMER` membership), and External Merchant API (`POST /api/v1/integrations/deliveries` with `x-api-key` + `idempotency-key`).
+- Built `/app/deliveries`, `/app/integrations`, `/customer/book`, `/customer/orders`, and sanitized zero-PII `/track/:trackingToken`.
+- **Gate:** Verified via 17/17 test files (59/59 tests), typecheck, lint, and full production build (`pnpm build`).
 
-## Phase 5 — Intelligent Dispatch Engine
-- Implement `deliveryAssignments` (with partial unique indexes on `OFFERED`/`ACCEPTED`) and deterministic scoring engine (`0.40D + 0.25W + 0.15C + 0.10Z + 0.10R`).
-- Implement Redis distributed lock (`lock:dispatch:delivery:{id}`) + MongoDB atomic conditional update (delivery remains `QUEUED` during `OFFERED` with driver `pendingOfferCount` reserved; transitions `QUEUED -> ASSIGNED` only on driver accept or manual assign).
-- Implement BullMQ `dispatch-offer-timeout` worker (45s expiry -> release `pendingOfferCount` -> exclude driver -> cascade up to 3 attempts -> escalate).
-- Build Split-Screen Live Dispatch Console UI (queue + driver roster + manual override + 1-click auto-assign).
-- **Mandatory Test Gate:** Parallel concurrency test firing simultaneous `auto-assign` requests proving zero double-assignments.
+## Phase 5 — Intelligent Dispatch Engine (Complete; Live DB `rs0` Test Pending)
+- Implemented `deliveryAssignments` model with named partial unique indexes (`uniq_delivery_offered`, `uniq_delivery_accepted`) and `{ status: 1, expiresAt: 1 }` sweep index.
+- Implemented deterministic scoring engine (`0.40D + 0.25W + 0.15C + 0.10Z + 0.10R`) with eligibility gates (verified, `AVAILABLE`, load < max, active vehicle & weight fit, active membership, excluded prior reject/timeout drivers).
+- Implemented `DispatchService` protected by `InProcessLock` + MongoDB transactions + atomic conditional updates (delivery stays `QUEUED` with `assignedDriverId: null` while `OFFERED`; transitions `QUEUED -> ASSIGNED` on accept or manual assign/reassign override with `AuditLog` entries).
+- Implemented ₹0 Redis-free `OfferTimeoutWorker` (2s unref'd MongoDB polling worker replacing BullMQ delayed jobs) handling 45s expiry, counter release, exclusion cascade up to 3 attempts, and `dispatch.escalation` outbox events.
+- Built responsive 3-pane split-screen **Live Dispatch Console** (`/app/dispatch` with mobile Queue/Map/Drivers tabs, live Leaflet coverage map, 45s countdown bars, score breakdown chips, and manual override dialog) and upgraded `/driver` with polling **Incoming Offer Inbox** (Accept/Reject modal) and active delivery step buttons.
+- **Mandatory Test Gate:** Passed 19/19 test files (65/65 tests), including parallel 5-request `auto-assign` concurrency test (exactly 1 winner, 4 `409 CONFLICT_DISPATCH_LOCKED`), accept/reject cascade, timeout escalation, manual reassignment, cross-tenant IDOR, and `HUB_MANAGER` scope isolation.
 
 ## Phase 6 — Live GPS Tracking & Socket.IO
 - Configure Socket.IO + `@socket.io/redis-adapter` with JWT / `trackingToken` handshake authorization and room guards.

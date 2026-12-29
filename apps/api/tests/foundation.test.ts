@@ -87,26 +87,48 @@ describe('Phase 1.3 — Express Backend Foundation', () => {
     expect(resCustomId.body.meta.requestId).toBe('trace-abc-123');
   });
 
-  it('reports 200 on /api/v1/ready when Mongo & Redis are healthy, and 503 when degraded', async () => {
-    const healthyApp = createApp({
-      env: testEnv,
+  it('reports 200 on /api/v1/ready with Redis disabled, enforces Redis when enabled, and 503 when Mongo degraded', async () => {
+    const redisFreeApp = createApp({
+      env: testEnv, // REDIS_ENABLED defaults to false
       logger,
       readinessChecks: {
         checkMongo: async () => ({ ok: true, latencyMs: 2 }),
-        checkRedis: async () => ({ ok: true, latencyMs: 1 }),
       },
     });
-    const okRes = await request(healthyApp).get('/api/v1/ready');
-    expect(okRes.status).toBe(200);
-    expect(okRes.body.success).toBe(true);
-    expect(okRes.body.data.status).toBe('ready');
+    const freeOkRes = await request(redisFreeApp).get('/api/v1/ready');
+    expect(freeOkRes.status).toBe(200);
+    expect(freeOkRes.body.success).toBe(true);
+    expect(freeOkRes.body.data.status).toBe('ready');
+    expect(freeOkRes.body.data.dependencies.redis.mode).toBe('disabled');
+
+    const redisEnabledEnv = parseEnv({
+      NODE_ENV: 'test',
+      PORT: '4000',
+      LOG_LEVEL: 'silent',
+      CORS_ORIGINS: 'http://localhost:5173',
+      REDIS_ENABLED: 'true',
+      REDIS_URL: 'redis://localhost:6379',
+      JWT_ACCESS_SECRET: 'test_access_secret_at_least_32_characters_long',
+      JWT_REFRESH_SECRET: 'test_refresh_secret_at_least_32_characters_long',
+      OTP_ENCRYPTION_KEY: 'test_otp_encryption_key_32_characters_long',
+      PAYMENT_WEBHOOK_SECRET: 'test_webhook_secret_32_chars',
+    });
+    const redisDownApp = createApp({
+      env: redisEnabledEnv,
+      logger,
+      readinessChecks: {
+        checkMongo: async () => ({ ok: true, latencyMs: 1 }),
+        checkRedis: async () => ({ ok: false, latencyMs: 3, error: 'Redis down' }),
+      },
+    });
+    const redisFailRes = await request(redisDownApp).get('/api/v1/ready');
+    expect(redisFailRes.status).toBe(503);
 
     const degradedApp = createApp({
       env: testEnv,
       logger,
       readinessChecks: {
         checkMongo: async () => ({ ok: false, latencyMs: 5, error: 'Connection refused' }),
-        checkRedis: async () => ({ ok: true, latencyMs: 1 }),
       },
     });
     const failRes = await request(degradedApp).get('/api/v1/ready');

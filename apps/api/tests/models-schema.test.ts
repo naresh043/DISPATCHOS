@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ApiKeyModel,
   AuditLogModel,
+  DeliveryAssignmentModel,
+  DeliveryModel,
+  DeliveryZoneModel,
+  DriverModel,
+  HubModel,
+  IdempotencyKeyModel,
   MembershipModel,
   OrganizationModel,
+  OutboxEventModel,
   PasswordResetTokenModel,
   RefreshTokenModel,
   SubscriptionModel,
   UserModel,
+  VehicleModel,
 } from '../src/models/index.js';
 
 describe('Phase 2 — Mongoose Schema & Index Definitions', () => {
@@ -59,5 +68,112 @@ describe('Phase 2 — Mongoose Schema & Index Definitions', () => {
     ).toBe(true);
 
     expect(AuditLogModel.schema.indexes().length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('defines 2dsphere and unique compound indexes on Phase 3 fleet collections', () => {
+    const hubIndexes = HubModel.schema.indexes();
+    expect(
+      hubIndexes.some(
+        ([fields, opts]) =>
+          fields['organizationId'] === 1 &&
+          fields['code'] === 1 &&
+          opts?.unique === true
+      )
+    ).toBe(true);
+    expect(hubIndexes.some(([fields]) => fields['location'] === '2dsphere')).toBe(true);
+
+    const zoneIndexes = DeliveryZoneModel.schema.indexes();
+    expect(zoneIndexes.some(([fields]) => fields['geometry'] === '2dsphere')).toBe(true);
+
+    const vehicleIndexes = VehicleModel.schema.indexes();
+    expect(
+      vehicleIndexes.some(
+        ([fields, opts]) =>
+          fields['organizationId'] === 1 &&
+          fields['plateNumber'] === 1 &&
+          opts?.unique === true
+      )
+    ).toBe(true);
+
+    const driverIndexes = DriverModel.schema.indexes();
+    expect(
+      driverIndexes.some(
+        ([fields, opts]) =>
+          fields['organizationId'] === 1 &&
+          fields['userId'] === 1 &&
+          opts?.unique === true
+      )
+    ).toBe(true);
+    expect(
+      driverIndexes.some(([fields]) => fields['currentLocation'] === '2dsphere')
+    ).toBe(true);
+  });
+
+  it('defines unique trackingToken, partial externalReferenceId, ApiKey, Idempotency TTL, and Outbox indexes for Phase 4', () => {
+    const delIndexes = DeliveryModel.schema.indexes();
+    expect(
+      delIndexes.some(
+        ([fields, opts]) => fields['trackingToken'] === 1 && opts?.unique === true
+      )
+    ).toBe(true);
+    expect(
+      delIndexes.some(
+        ([fields, opts]) =>
+          fields['organizationId'] === 1 &&
+          fields['externalReferenceId'] === 1 &&
+          opts?.unique === true &&
+          Boolean(opts?.partialFilterExpression)
+      )
+    ).toBe(true);
+
+    const apiKeyIndexes = ApiKeyModel.schema.indexes();
+    expect(
+      apiKeyIndexes.some(
+        ([fields, opts]) => fields['keyHash'] === 1 && opts?.unique === true
+      )
+    ).toBe(true);
+
+    const idemIndexes = IdempotencyKeyModel.schema.indexes();
+    expect(
+      idemIndexes.some(
+        ([fields, opts]) =>
+          fields['scope'] === 1 && fields['key'] === 1 && opts?.unique === true
+      )
+    ).toBe(true);
+    expect(
+      idemIndexes.some(
+        ([fields, opts]) =>
+          fields['expiresAt'] === 1 && opts?.expireAfterSeconds === 0
+      )
+    ).toBe(true);
+
+    expect(OutboxEventModel.schema.indexes().length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('defines partial unique OFFERED/ACCEPTED indexes and timeout sweep index on DeliveryAssignment (Phase 5)', () => {
+    const indexes = DeliveryAssignmentModel.schema.indexes();
+    expect(
+      indexes.some(
+        ([fields, opts]) =>
+          fields['deliveryId'] === 1 &&
+          opts?.unique === true &&
+          (opts?.partialFilterExpression as Record<string, unknown> | undefined)?.['status'] ===
+            'OFFERED'
+      )
+    ).toBe(true);
+    expect(
+      indexes.some(
+        ([fields, opts]) =>
+          fields['deliveryId'] === 1 &&
+          opts?.unique === true &&
+          (opts?.partialFilterExpression as Record<string, unknown> | undefined)?.['status'] ===
+            'ACCEPTED'
+      )
+    ).toBe(true);
+    expect(
+      indexes.some(
+        ([fields]) => fields['status'] === 1 && fields['expiresAt'] === 1
+      )
+    ).toBe(true);
   });
 });

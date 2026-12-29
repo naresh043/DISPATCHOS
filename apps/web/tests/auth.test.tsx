@@ -86,7 +86,7 @@ describe('Phase 2 — Frontend Auth, Guards, Profile & Single-Flight Refresh Mut
     const user = userEvent.setup();
 
     await user.type(screen.getByLabelText(/Email address/i), 'ada@acme.com');
-    await user.type(screen.getByLabelText(/Password/i), 'StrongPassword123!');
+    await user.type(screen.getByLabelText(/^Password/i), 'StrongPassword123!');
     await user.click(screen.getByRole('button', { name: 'Sign In' }));
 
     await waitFor(() => {
@@ -213,7 +213,7 @@ describe('Phase 2 — Frontend Auth, Guards, Profile & Single-Flight Refresh Mut
     );
     renderAppRoute(['/profile'], { store });
     expect(screen.getByText('Account Profile')).toBeInTheDocument();
-    expect(screen.getByText('Acme Fleet')).toBeInTheDocument();
+    expect(screen.getAllByText('Acme Fleet').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('org.read')).toBeInTheDocument();
   });
 });

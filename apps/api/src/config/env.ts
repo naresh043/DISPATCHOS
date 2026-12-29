@@ -49,12 +49,9 @@ export const envSchema = z.object({
       (origins) => origins.length > 0 && !origins.includes('*'),
       'CORS_ORIGINS must list explicit origins and must never use wildcard "*" with credentials enabled'
     ),
-  MONGODB_URI: z
-    .string()
-    .trim()
-    .min(1)
-    .default('mongodb://localhost:27017/dispatchos?replicaSet=rs0&directConnection=true'),
-  REDIS_URL: z.string().trim().min(1).default('redis://localhost:6379'),
+  MONGODB_URI: z.string().trim().default(''),
+  REDIS_ENABLED: booleanFromEnv.default(false),
+  REDIS_URL: z.string().trim().default('redis://localhost:6379'),
   JWT_ACCESS_SECRET: z
     .string()
     .min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
@@ -86,6 +83,21 @@ export const envSchema = z.object({
   SMTP_USER: z.string().trim().optional().default(''),
   SMTP_PASS: z.string().optional().default(''),
   EMAIL_FROM: z.string().trim().email().default('no-reply@dispatchos.local'),
+  OSRM_BASE_URL: z
+    .string()
+    .trim()
+    .url()
+    .default('https://router.project-osrm.org'),
+  NOMINATIM_BASE_URL: z
+    .string()
+    .trim()
+    .url()
+    .default('https://nominatim.openstreetmap.org'),
+  NOMINATIM_USER_AGENT: z
+    .string()
+    .trim()
+    .min(3)
+    .default('DispatchOS/1.0 (dev@dispatchos.local)'),
 }).refine(
   (env) => env.JWT_ACCESS_SECRET !== env.JWT_REFRESH_SECRET,
   {

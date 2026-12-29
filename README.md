@@ -2,7 +2,7 @@
 
 Multi-tenant B2B last-mile delivery, fleet dispatch, and live tracking SaaS monorepo (*One Platform. Every Delivery. Complete Operational Control.*).
 
-> **Project Status:** Initial baseline (v0.1.0) — architecture, specifications, and monorepo foundation in place.
+> **Project Status:** v0.5.0 — Phases 0–5 + Premium Responsive Command Center UI complete on a **₹0 Redis-free default** (MongoDB Atlas M0 / local `rs0` + single-instance Node/Express + React/Vite/Leaflet). Redis/BullMQ remains optional behind `REDIS_ENABLED=false` adapter interfaces (`OfferTimeoutWorker` uses MongoDB polling for 45s offer expiries).
 
 ## Monorepo Structure
 

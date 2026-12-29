@@ -13,21 +13,21 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--accent-primary)] text-[var(--accent-primary-foreground)] hover:bg-[var(--accent-primary-hover)] shadow-[var(--shadow-sm)]',
+    'bg-[var(--accent-primary)] text-[var(--accent-primary-foreground)] hover:bg-[var(--accent-primary-hover)] shadow-[var(--shadow-sm)] active:scale-[0.985]',
   secondary:
-    'bg-[var(--bg-muted)] text-[var(--text-primary)] hover:bg-[var(--border-subtle)]',
+    'bg-[var(--bg-muted)] text-[var(--text-primary)] hover:bg-[var(--border-subtle)] active:scale-[0.985]',
   outline:
-    'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-muted)]',
+    'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]/45 hover:bg-[var(--bg-surface-hover)] active:scale-[0.985]',
   ghost:
     'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]',
   danger:
-    'bg-[var(--status-danger)] text-white hover:opacity-90 shadow-[var(--shadow-sm)]',
+    'bg-rose-600 text-white hover:bg-rose-700 shadow-[var(--shadow-sm)] active:scale-[0.985] dark:bg-rose-500 dark:hover:bg-rose-600',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-xs gap-1.5',
+  sm: 'h-8.5 px-3 text-xs gap-1.5',
   md: 'h-10 px-4 text-sm gap-2',
-  lg: 'h-11 px-5 text-base gap-2',
+  lg: 'h-11 px-5 text-sm sm:text-base gap-2',
 };
 
 export function buttonVariants(options?: {
@@ -38,7 +38,7 @@ export function buttonVariants(options?: {
   const variant = options?.variant ?? 'primary';
   const size = options?.size ?? 'md';
   return cn(
-    'inline-flex items-center justify-center rounded-lg font-medium transition-colors disabled:pointer-events-none disabled:opacity-50',
+    'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl font-semibold transition-all duration-150 disabled:pointer-events-none disabled:opacity-50',
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     options?.className
@@ -71,7 +71,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {isLoading ? <Spinner size="sm" label="Submitting" /> : null}
-        <span>{children}</span>
+        <span className="inline-flex items-center gap-1.5">{children}</span>
       </button>
     );
   }

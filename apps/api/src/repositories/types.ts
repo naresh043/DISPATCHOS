@@ -1,12 +1,29 @@
 import type {
+  AssignmentStatus,
+  DeliveryContactPoint,
+  DeliveryPricing,
+  DeliveryRating,
+  DeliveryStatus,
+  DispatchAssignedBy,
+  DispatchScoreBreakdown,
+  DriverAvailabilityStatus,
+  GeoPoint,
+  GeoPolygon,
   GlobalRole,
+  IntakeChannel,
   MembershipStatus,
   OrganizationSettings,
   OrganizationStatus,
   OrganizationType,
+  PackagePriority,
+  PackageSpec,
+  PaymentMethod,
+  PaymentStatus,
   PlanCode,
   SubscriptionStatus,
   TenantRole,
+  VehicleStatus,
+  VehicleType,
 } from '@dispatchos/shared';
 
 export type DbSession = unknown;
@@ -112,6 +129,159 @@ export interface AuditLogRecord {
   userAgent: string;
   requestId: string;
   createdAt: Date;
+}
+
+export interface HubRecord {
+  id: string;
+  organizationId: string;
+  name: string;
+  code: string;
+  address: string;
+  location: GeoPoint;
+  serviceRadiusKm: number;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface DeliveryZoneRecord {
+  id: string;
+  organizationId: string;
+  hubId: string;
+  name: string;
+  geometry: GeoPolygon;
+  baseFeeMinor: number;
+  perKmFeeMinor: number;
+  slaMinutes: number;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface VehicleRecord {
+  id: string;
+  organizationId: string;
+  plateNumber: string;
+  type: VehicleType;
+  maxWeightKg: number;
+  maxVolumeLiters: number;
+  status: VehicleStatus;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface DriverRecord {
+  id: string;
+  organizationId: string;
+  userId: string;
+  hubId: string;
+  vehicleId: string | null;
+  isVerified: boolean;
+  availabilityStatus: DriverAvailabilityStatus;
+  currentLocation: GeoPoint;
+  lastLocationAt: Date | null;
+  activeDeliveryCount: number;
+  pendingOfferCount: number;
+  maxConcurrentDeliveries: number;
+  reliabilityScore: number;
+  totalDeliveries: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface DeliveryStatusHistoryRecord {
+  from: DeliveryStatus | null;
+  to: DeliveryStatus;
+  actorId: string | null;
+  actorRole: string;
+  reason?: string | null;
+  timestamp: Date;
+}
+
+export interface DeliveryRecord {
+  id: string;
+  organizationId: string;
+  hubId: string;
+  zoneId: string | null;
+  customerId: string | null;
+  intakeChannel: IntakeChannel;
+  trackingToken: string;
+  externalReferenceId: string | null;
+  pickup: DeliveryContactPoint;
+  dropoff: DeliveryContactPoint;
+  package: PackageSpec;
+  pricing: DeliveryPricing;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  deliveryStatus: DeliveryStatus;
+  assignedDriverId: string | null;
+  slaDeadlineAt: Date;
+  deliveredAt: Date | null;
+  statusHistory: DeliveryStatusHistoryRecord[];
+  rating: {
+    score: number;
+    comment: string;
+    ratedAt: Date;
+  } | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ApiKeyRecord {
+  id: string;
+  organizationId: string;
+  name: string;
+  keyPrefix: string;
+  keyHash: string;
+  scopes: string[];
+  webhookUrl: string | null;
+  webhookSecretEncrypted: string | null;
+  lastUsedAt: Date | null;
+  revokedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IdempotencyKeyRecord {
+  scope: string;
+  key: string;
+  requestHash: string;
+  responseStatus: number;
+  responseBody: Record<string, unknown>;
+  expiresAt: Date;
+  createdAt: Date;
+}
+
+export interface OutboxEventRecord {
+  id: string;
+  organizationId: string | null;
+  eventType: string;
+  aggregateType: string;
+  aggregateId: string;
+  payload: Record<string, unknown>;
+  status: 'PENDING' | 'PROCESSED' | 'FAILED';
+  attempts: number;
+  lastError: string | null;
+  processedAt: Date | null;
+  createdAt: Date;
+}
+
+export interface DeliveryAssignmentRecord {
+  id: string;
+  organizationId: string;
+  deliveryId: string;
+  driverId: string;
+  assignedBy: DispatchAssignedBy;
+  assignedByUserId: string | null;
+  scoreBreakdown: DispatchScoreBreakdown | null;
+  status: AssignmentStatus;
+  attemptNumber: number;
+  offeredAt: Date;
+  expiresAt: Date;
+  respondedAt: Date | null;
+  rejectionReason: string | null;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface Paginated<T> {
@@ -223,6 +393,11 @@ export interface OrganizationRepository {
 export interface SubscriptionRepository {
   createDefaultFree(organizationId: string, now: Date, session?: DbSession): Promise<SubscriptionRecord>;
   findByOrganizationId(organizationId: string, session?: DbSession): Promise<SubscriptionRecord | null>;
+  incrementDeliveriesCount(
+    organizationId: string,
+    delta: number,
+    session?: DbSession
+  ): Promise<void>;
 }
 
 export interface MembershipRepository {
@@ -272,6 +447,12 @@ export interface MembershipRepository {
     hubIds: string[],
     session?: DbSession
   ): Promise<MembershipRecord | null>;
+  updateStatus(
+    organizationId: string,
+    membershipId: string,
+    status: MembershipStatus,
+    session?: DbSession
+  ): Promise<MembershipRecord | null>;
   listByOrganization(params: {
     organizationId: string;
     page: number;
@@ -295,6 +476,294 @@ export interface AuditLogRepository {
   }): Promise<Paginated<AuditLogRecord>>;
 }
 
+export interface HubRepository {
+  findByOrgAndId(
+    organizationId: string,
+    hubId: string,
+    session?: DbSession
+  ): Promise<HubRecord | null>;
+  findByOrgAndCode(
+    organizationId: string,
+    code: string,
+    session?: DbSession
+  ): Promise<HubRecord | null>;
+  create(
+    data: Omit<HubRecord, 'id' | 'createdAt' | 'updatedAt'>,
+    session?: DbSession
+  ): Promise<HubRecord>;
+  updateByOrgAndId(
+    organizationId: string,
+    hubId: string,
+    patch: Partial<
+      Pick<HubRecord, 'name' | 'code' | 'address' | 'location' | 'serviceRadiusKm' | 'isActive'>
+    >,
+    session?: DbSession
+  ): Promise<HubRecord | null>;
+  listByOrganization(params: {
+    organizationId: string;
+    page: number;
+    limit: number;
+    allowedHubIds?: string[];
+    isActive?: boolean;
+    search?: string;
+  }): Promise<Paginated<HubRecord>>;
+}
+
+export interface DeliveryZoneRepository {
+  findByOrgAndId(
+    organizationId: string,
+    zoneId: string,
+    session?: DbSession
+  ): Promise<DeliveryZoneRecord | null>;
+  create(
+    data: Omit<DeliveryZoneRecord, 'id' | 'createdAt' | 'updatedAt'>,
+    session?: DbSession
+  ): Promise<DeliveryZoneRecord>;
+  updateByOrgAndId(
+    organizationId: string,
+    zoneId: string,
+    patch: Partial<
+      Pick<
+        DeliveryZoneRecord,
+        'hubId' | 'name' | 'geometry' | 'baseFeeMinor' | 'perKmFeeMinor' | 'slaMinutes' | 'isActive'
+      >
+    >,
+    session?: DbSession
+  ): Promise<DeliveryZoneRecord | null>;
+  listByOrganization(params: {
+    organizationId: string;
+    page: number;
+    limit: number;
+    allowedHubIds?: string[];
+    hubId?: string;
+    isActive?: boolean;
+  }): Promise<Paginated<DeliveryZoneRecord>>;
+  findContainingPoint(
+    organizationId: string,
+    point: [number, number]
+  ): Promise<DeliveryZoneRecord | null>;
+}
+
+export interface VehicleRepository {
+  findByOrgAndId(
+    organizationId: string,
+    vehicleId: string,
+    session?: DbSession
+  ): Promise<VehicleRecord | null>;
+  findByOrgAndPlate(
+    organizationId: string,
+    plateNumber: string,
+    session?: DbSession
+  ): Promise<VehicleRecord | null>;
+  create(
+    data: Omit<VehicleRecord, 'id' | 'createdAt' | 'updatedAt'>,
+    session?: DbSession
+  ): Promise<VehicleRecord>;
+  updateByOrgAndId(
+    organizationId: string,
+    vehicleId: string,
+    patch: Partial<
+      Pick<VehicleRecord, 'plateNumber' | 'type' | 'maxWeightKg' | 'maxVolumeLiters' | 'status'>
+    >,
+    session?: DbSession
+  ): Promise<VehicleRecord | null>;
+  listByOrganization(params: {
+    organizationId: string;
+    page: number;
+    limit: number;
+    status?: VehicleStatus;
+    type?: VehicleType;
+  }): Promise<Paginated<VehicleRecord>>;
+}
+
+export interface DriverRepository {
+  findByOrgAndId(
+    organizationId: string,
+    driverId: string,
+    session?: DbSession
+  ): Promise<DriverRecord | null>;
+  findByOrgAndUser(
+    organizationId: string,
+    userId: string,
+    session?: DbSession
+  ): Promise<DriverRecord | null>;
+  create(
+    data: Omit<DriverRecord, 'id' | 'createdAt' | 'updatedAt'>,
+    session?: DbSession
+  ): Promise<DriverRecord>;
+  updateByOrgAndId(
+    organizationId: string,
+    driverId: string,
+    patch: Partial<
+      Pick<
+        DriverRecord,
+        | 'hubId'
+        | 'vehicleId'
+        | 'isVerified'
+        | 'availabilityStatus'
+        | 'currentLocation'
+        | 'lastLocationAt'
+        | 'maxConcurrentDeliveries'
+      >
+    >,
+    session?: DbSession
+  ): Promise<DriverRecord | null>;
+  adjustCounters(
+    organizationId: string,
+    driverId: string,
+    delta: { pendingOfferDelta?: number; activeDeliveryDelta?: number },
+    session?: DbSession
+  ): Promise<DriverRecord | null>;
+  listByOrganization(params: {
+    organizationId: string;
+    page: number;
+    limit: number;
+    allowedHubIds?: string[];
+    hubId?: string;
+    availabilityStatus?: DriverAvailabilityStatus;
+    isVerified?: boolean;
+  }): Promise<Paginated<DriverRecord>>;
+}
+
+export interface DeliveryRepository {
+  findByOrgAndId(
+    organizationId: string,
+    deliveryId: string,
+    session?: DbSession
+  ): Promise<DeliveryRecord | null>;
+  findByCustomerAndId(
+    customerId: string,
+    deliveryId: string,
+    session?: DbSession
+  ): Promise<DeliveryRecord | null>;
+  findByTrackingToken(trackingToken: string): Promise<DeliveryRecord | null>;
+  findByOrgAndExternalRef(
+    organizationId: string,
+    externalReferenceId: string,
+    session?: DbSession
+  ): Promise<DeliveryRecord | null>;
+  create(
+    data: Omit<DeliveryRecord, 'id' | 'createdAt' | 'updatedAt'>,
+    session?: DbSession
+  ): Promise<DeliveryRecord>;
+  transitionStatus(params: {
+    organizationId: string;
+    deliveryId: string;
+    expectedCurrentStatus: DeliveryStatus;
+    toStatus: DeliveryStatus;
+    historyEntry: DeliveryStatusHistoryRecord;
+    assignedDriverId?: string | null;
+    deliveredAt?: Date | null;
+    session?: DbSession;
+  }): Promise<DeliveryRecord | null>;
+  setRating(params: {
+    customerId: string;
+    deliveryId: string;
+    rating: { score: number; comment: string; ratedAt: Date };
+    session?: DbSession;
+  }): Promise<DeliveryRecord | null>;
+  listByScope(params: {
+    organizationId?: string;
+    allowedHubIds?: string[];
+    assignedDriverId?: string;
+    customerId?: string;
+    status?: DeliveryStatus;
+    paymentStatus?: PaymentStatus;
+    hubId?: string;
+    driverId?: string;
+    priority?: PackagePriority;
+    search?: string;
+    fromDate?: Date;
+    toDate?: Date;
+    page: number;
+    limit: number;
+  }): Promise<Paginated<DeliveryRecord>>;
+}
+
+export interface ApiKeyRepository {
+  findActiveByKeyHash(keyHash: string): Promise<ApiKeyRecord | null>;
+  findByOrgAndId(
+    organizationId: string,
+    apiKeyId: string
+  ): Promise<ApiKeyRecord | null>;
+  create(
+    data: Omit<ApiKeyRecord, 'id' | 'createdAt' | 'updatedAt'>,
+    session?: DbSession
+  ): Promise<ApiKeyRecord>;
+  listByOrganization(organizationId: string): Promise<ApiKeyRecord[]>;
+  touchLastUsed(id: string, at: Date): Promise<void>;
+  revoke(
+    organizationId: string,
+    apiKeyId: string,
+    revokedAt: Date
+  ): Promise<ApiKeyRecord | null>;
+}
+
+export interface IdempotencyKeyRepository {
+  find(scope: string, key: string): Promise<IdempotencyKeyRecord | null>;
+  save(record: Omit<IdempotencyKeyRecord, 'createdAt'>): Promise<IdempotencyKeyRecord>;
+}
+
+export interface OutboxEventRepository {
+  append(
+    event: Omit<OutboxEventRecord, 'id' | 'status' | 'attempts' | 'lastError' | 'processedAt' | 'createdAt'>,
+    session?: DbSession
+  ): Promise<OutboxEventRecord>;
+  listByOrganization(
+    organizationId: string,
+    limit?: number
+  ): Promise<OutboxEventRecord[]>;
+}
+
+export interface DeliveryAssignmentRepository {
+  findByOrgAndId(
+    organizationId: string,
+    assignmentId: string,
+    session?: DbSession
+  ): Promise<DeliveryAssignmentRecord | null>;
+  findActiveOfferedByDelivery(
+    organizationId: string,
+    deliveryId: string,
+    session?: DbSession
+  ): Promise<DeliveryAssignmentRecord | null>;
+  findActiveAcceptedByDelivery(
+    organizationId: string,
+    deliveryId: string,
+    session?: DbSession
+  ): Promise<DeliveryAssignmentRecord | null>;
+  findExpiredOffered(
+    now: Date,
+    limit?: number
+  ): Promise<DeliveryAssignmentRecord[]>;
+  listByDelivery(
+    organizationId: string,
+    deliveryId: string
+  ): Promise<DeliveryAssignmentRecord[]>;
+  listByDriver(
+    organizationId: string,
+    driverId: string,
+    statuses?: AssignmentStatus[]
+  ): Promise<DeliveryAssignmentRecord[]>;
+  listOfferedByOrganization(
+    organizationId: string
+  ): Promise<DeliveryAssignmentRecord[]>;
+  create(
+    data: Omit<DeliveryAssignmentRecord, 'id' | 'createdAt' | 'updatedAt'>,
+    session?: DbSession
+  ): Promise<DeliveryAssignmentRecord>;
+  transitionStatus(params: {
+    organizationId: string;
+    assignmentId: string;
+    expectedStatus: AssignmentStatus;
+    toStatus: AssignmentStatus;
+    respondedAt?: Date | null;
+    rejectionReason?: string | null;
+    session?: DbSession;
+  }): Promise<DeliveryAssignmentRecord | null>;
+}
+
+export type _DeliveryRatingUnused = DeliveryRating;
+
 export interface Phase2Repositories {
   users: UserRepository;
   refreshTokens: RefreshTokenRepository;
@@ -303,5 +772,14 @@ export interface Phase2Repositories {
   subscriptions: SubscriptionRepository;
   memberships: MembershipRepository;
   auditLogs: AuditLogRepository;
+  hubs: HubRepository;
+  zones: DeliveryZoneRepository;
+  vehicles: VehicleRepository;
+  drivers: DriverRepository;
+  deliveries: DeliveryRepository;
+  apiKeys: ApiKeyRepository;
+  idempotencyKeys: IdempotencyKeyRepository;
+  outboxEvents: OutboxEventRepository;
+  assignments: DeliveryAssignmentRepository;
   runInTransaction<T>(fn: (session?: DbSession) => Promise<T>): Promise<T>;
 }

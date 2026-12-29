@@ -1,67 +1,131 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ==========================================================================
+   DispatchOS Premium Design Tokens (Command-Center Indigo + Signal Emerald)
+   WCAG AA+ contrast tuned for both studio light and midnight obsidian dark.
+   ========================================================================== */
 :root {
-  --bg-canvas: #f8fafc;
+  color-scheme: light dark;
+
+  --bg-canvas: #f4f6fb;
   --bg-surface: #ffffff;
-  --bg-muted: #f1f5f9;
+  --bg-surface-hover: #f8fafc;
+  --bg-sidebar: #ffffff;
+  --bg-muted: #edf1f7;
   --bg-elevated: #ffffff;
 
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-primary: #0b1120;
+  --text-secondary: #3f4b5f;
+  --text-muted: #5d6b82;
 
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --border-subtle: #e2e8f2;
+  --border-strong: #c5d0e0;
 
-  --accent-primary: #0284c7;
-  --accent-primary-hover: #0369a1;
+  /* Brand Accent: Electric Indigo (Primary) + Quick-Commerce Emerald (Signal) */
+  --accent-primary: #4f46e5;
+  --accent-primary-hover: #4338ca;
+  --accent-primary-soft: rgb(79 70 229 / 0.1);
   --accent-primary-foreground: #ffffff;
 
-  --status-success: #059669;
-  --status-success-bg: #ecfdf5;
-  --status-warning: #d97706;
-  --status-warning-bg: #fffbeb;
-  --status-danger: #dc2626;
-  --status-danger-bg: #fef2f2;
-  --status-info: #0284c7;
-  --status-info-bg: #f0f9ff;
+  --accent-secondary: #059669;
+  --accent-secondary-soft: rgb(5 150 105 / 0.11);
 
-  --focus-ring: #0ea5e9;
-  --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.05);
-  --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.08);
+  --status-success: #047857;
+  --status-success-bg: #ecfdf5;
+  --status-success-border: rgb(5 150 105 / 0.25);
+
+  --status-warning: #b45309;
+  --status-warning-bg: #fffbeb;
+  --status-warning-border: rgb(217 119 6 / 0.28);
+
+  --status-danger: #be123c;
+  --status-danger-bg: #fff1f2;
+  --status-danger-border: rgb(225 29 72 / 0.25);
+
+  --status-info: #4338ca;
+  --status-info-bg: #eef2ff;
+  --status-info-border: rgb(79 70 229 / 0.22);
+
+  --focus-ring: #4f46e5;
+
+  --shadow-xs: 0 1px 2px 0 rgb(11 17 32 / 0.04);
+  --shadow-sm: 0 1px 3px 0 rgb(11 17 32 / 0.06), 0 1px 2px -1px rgb(11 17 32 / 0.04);
+  --shadow-md: 0 10px 25px -5px rgb(11 17 32 / 0.08), 0 4px 10px -4px rgb(11 17 32 / 0.04);
+  --shadow-glow: 0 0 0 1px rgb(79 70 229 / 0.15), 0 12px 32px -8px rgb(79 70 229 / 0.22);
+
+  --scrollbar-track: #eef2f7;
+  --scrollbar-thumb: #94a3b8;
+
+  --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  accent-color: var(--accent-primary);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 .dark {
-  --bg-canvas: #090d16;
-  --bg-surface: #111827;
-  --bg-muted: #1e293b;
-  --bg-elevated: #172033;
+  color-scheme: dark;
+
+  --bg-canvas: #070b14;
+  --bg-surface: #0f1629;
+  --bg-surface-hover: #141d35;
+  --bg-sidebar: #0b1121;
+  --bg-muted: #162038;
+  --bg-elevated: #141d35;
 
   --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  --text-secondary: #c4cfe0;
+  --text-muted: #8b9bb4;
 
-  --border-subtle: #1e293b;
-  --border-strong: #334155;
+  --border-subtle: #1d2a44;
+  --border-strong: #2f4267;
 
-  --accent-primary: #38bdf8;
-  --accent-primary-hover: #0ea5e9;
-  --accent-primary-foreground: #090d16;
+  --accent-primary: #6366f1;
+  --accent-primary-hover: #818cf8;
+  --accent-primary-soft: rgb(99 102 241 / 0.18);
+  --accent-primary-foreground: #ffffff;
+
+  --accent-secondary: #10b981;
+  --accent-secondary-soft: rgb(16 185 129 / 0.16);
 
   --status-success: #34d399;
   --status-success-bg: rgb(16 185 129 / 0.14);
+  --status-success-border: rgb(52 211 153 / 0.3);
+
   --status-warning: #fbbf24;
   --status-warning-bg: rgb(245 158 11 / 0.14);
-  --status-danger: #f87171;
-  --status-danger-bg: rgb(239 68 68 / 0.14);
-  --status-info: #38bdf8;
-  --status-info-bg: rgb(56 189 248 / 0.14);
+  --status-warning-border: rgb(251 191 36 / 0.3);
 
-  --focus-ring: #38bdf8;
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
-  --shadow-md: 0 6px 16px -2px rgb(0 0 0 / 0.45);
+  --status-danger: #fb7185;
+  --status-danger-bg: rgb(244 63 94 / 0.15);
+  --status-danger-border: rgb(251 113 133 / 0.3);
+
+  --status-info: #a5b4fc;
+  --status-info-bg: rgb(99 102 241 / 0.16);
+  --status-info-border: rgb(129 140 248 / 0.3);
+
+  --focus-ring: #818cf8;
+
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.35);
+  --shadow-sm: 0 2px 8px -2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.02);
+  --shadow-md: 0 14px 32px -6px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.04);
+  --shadow-glow: 0 0 0 1px rgb(129 140 248 / 0.25), 0 16px 40px -10px rgb(99 102 241 / 0.35);
+
+  --scrollbar-track: #0b1121;
+  --scrollbar-thumb: #3b4f75;
+}
+
+@media (forced-colors: active) {
+  :root,
+  .dark {
+    --border-subtle: CanvasText;
+    --border-strong: CanvasText;
+    --focus-ring: Highlight;
+  }
 }
 
 @layer base {
@@ -69,21 +133,250 @@
   body {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    font-family:
-      'Inter',
-      ui-sans-serif,
-      system-ui,
-      -apple-system,
-      BlinkMacSystemFont,
-      'Segoe UI',
-      Roboto,
-      sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono);
   }
 
   *:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+}
+
+/* ==========================================================================
+   Atmospheric Hero & Brand Surfaces (subtle grid + indigo/emerald glow)
+   ========================================================================== */
+.hero-mesh {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(60% 50% at 15% 15%, rgb(79 70 229 / 0.13), transparent 70%),
+    radial-gradient(45% 45% at 88% 20%, rgb(16 185 129 / 0.11), transparent 70%);
+}
+
+.dark .hero-mesh {
+  background-image:
+    radial-gradient(60% 50% at 15% 15%, rgb(99 102 241 / 0.2), transparent 70%),
+    radial-gradient(45% 45% at 88% 20%, rgb(16 185 129 / 0.14), transparent 70%);
+}
+
+.bg-dot-grid {
+  background-image: radial-gradient(circle, rgb(100 116 139 / 0.18) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.dark .bg-dot-grid {
+  background-image: radial-gradient(circle, rgb(148 163 184 / 0.12) 1px, transparent 1px);
+}
+
+.auth-showcase {
+  background:
+    radial-gradient(80% 60% at 15% 10%, rgb(99 102 241 / 0.42), transparent 65%),
+    radial-gradient(70% 55% at 88% 92%, rgb(16 185 129 / 0.28), transparent 65%),
+    linear-gradient(155deg, #070b14 0%, #0d1528 52%, #0a1426 100%);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pulse dot for live / available operational states */
+@keyframes status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.45);
+  }
+}
+
+.status-pulse-dot {
+  animation: status-pulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-pulse-dot {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   Container-Query Responsive Table (desktop sticky header -> mobile cards)
+   ========================================================================== */
+.responsive-table-wrap {
+  container-type: inline-size;
+  overflow-x: auto;
+  max-inline-size: 100%;
+}
+
+.responsive-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.responsive-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--bg-muted);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.7rem 1rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.responsive-table thead th:first-child {
+  border-top-left-radius: 0.65rem;
+}
+
+.responsive-table thead th:last-child {
+  border-top-right-radius: 0.65rem;
+}
+
+.responsive-table tbody td {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.85rem 1rem;
+  vertical-align: middle;
+}
+
+.responsive-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.responsive-table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.responsive-table tbody tr:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+@container (width < 600px) {
+  .responsive-table,
+  .responsive-table thead,
+  .responsive-table tbody,
+  .responsive-table tr,
+  .responsive-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .responsive-table thead {
+    display: none;
+  }
+
+  .responsive-table tbody tr {
+    margin-block-end: 0.75rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.875rem;
+    background: var(--bg-surface);
+    padding: 0.45rem 0.9rem;
+    box-shadow: var(--shadow-xs);
+  }
+
+  .responsive-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border-bottom: 1px dashed var(--border-subtle);
+    padding: 0.55rem 0;
+    text-align: right;
+  }
+
+  .responsive-table tbody td:last-child {
+    border-bottom: 0;
+    padding-top: 0.7rem;
+  }
+
+  .responsive-table tbody td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  .responsive-table tbody td:first-child {
+    text-align: left;
+    justify-content: flex-start;
+  }
+
+  .responsive-table tbody td:first-child::before {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Leaflet Map Containment & Dark-Mode Slate Tile Refinement
+   ========================================================================== */
+.dispatchos-map-container .leaflet-pane,
+.dispatchos-map-container .leaflet-top,
+.dispatchos-map-container .leaflet-bottom {
+  z-index: 1;
+}
+
+.dispatchos-map-container .leaflet-control-zoom {
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 0.65rem !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+.dispatchos-map-container .leaflet-control-zoom a {
+  background-color: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+  border-bottom-color: var(--border-subtle) !important;
+}
+
+.dispatchos-map-container .leaflet-control-zoom a:hover {
+  background-color: var(--bg-muted) !important;
+}
+
+.dark .dispatchos-osm-tiles {
+  filter: invert(100%) hue-rotate(195deg) brightness(0.86) contrast(0.92) saturate(0.6);
+}
+
+/* Legacy scrollbar fallback for older WebKit/Blink engines */
+@supports not (scrollbar-color: auto) {
+  html {
+    scrollbar-width: auto;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
   }
 }

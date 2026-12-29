@@ -28,15 +28,9 @@ This guide walks you step-by-step through setting up **DispatchOS** on **Windows
 - **How it works:** `docker-compose.yml` boots `mongo:7` with `--replSet rs0`, and `docker/mongo-init.js` + the healthcheck run `rs.initiate(...)` automatically.
 - **How you use it:** Connect using `MONGODB_URI=mongodb://localhost:27017/dispatchos?replicaSet=rs0&directConnection=true`.
 
-### 1.4 Redis 7
-- **What it is:** An ultra-fast in-memory key-value data store.
-- **Why DispatchOS needs it:**
-  1. **BullMQ Background Queues:** Powers the 45-second dispatch offer timeout timer, webhook retries, and async emails.
-  2. **Distributed Locks:** Prevents two concurrent dispatch requests from assigning the same delivery to two drivers.
-  3. **Live Driver GPS Cache:** Stores each driver's latest `{ lat, lng, heading, speed }` with a 10-minute TTL without hammering MongoDB on every ping.
-  4. **Socket.IO Pub/Sub & Rate Limiting:** Shares real-time events and protects `/auth/*` and `/verify-otp`.
-- **How it works:** Runs on `localhost:6379` with AOF persistence enabled.
-- **How you use it:** Keep it running via Docker (or WSL2/Memurai); inspect keys anytime with `docker exec -it dispatchos-redis redis-cli`.
+### 1.4 Optional Redis (`REDIS_ENABLED=false` Default)
+- **₹0 Default Mode:** By default, DispatchOS runs **without Redis** using MongoDB Atlas M0 (or local `rs0`) for atomic transactions/locks/TTL caches, an in-memory `CacheStore`/`InProcessLock` (`apps/api/src/adapters/infra/`), single-instance Socket.IO, and (starting in Phase 5) a MongoDB-backed polling worker for 45s offer timeouts and retries.
+- **When You Want Redis Later:** Set `REDIS_ENABLED=true` and `REDIS_URL=...` in `.env`. In Docker Compose, Redis lives under the optional `redis` profile (`docker compose --profile redis up -d`).
 
 ### 1.5 MinIO (S3-Compatible Object Storage)
 - **What it is:** Self-hosted Amazon S3-compatible file server.

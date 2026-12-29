@@ -112,9 +112,8 @@ describe('Phase 1.4 — Application, Store, RTK Query & Routing', () => {
     });
 
     render(<App />);
-    expect(
-      await screen.findByText(/One Platform\. Every Delivery\./i)
-    ).toBeInTheDocument();
+    const heroHeading = await screen.findByRole('heading', { level: 1 });
+    expect(heroHeading).toHaveTextContent(/One Platform\.\s*Every Delivery\./i);
 
     await waitFor(() => {
       expect(screen.getByText('Connected')).toBeInTheDocument();

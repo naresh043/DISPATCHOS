@@ -120,6 +120,16 @@ export const organizationApi = baseApi.injectEndpoints({
         unwrapApiResponse(res),
       invalidatesTags: ['OrganizationMembers'],
     }),
+
+    revokeMember: builder.mutation<MembershipDto, string>({
+      query: (id) => ({
+        url: `/organizations/members/${id}`,
+        method: 'DELETE',
+      }),
+      transformResponse: (res: ApiResponse<MembershipDto>) =>
+        unwrapApiResponse(res),
+      invalidatesTags: ['OrganizationMembers', 'Drivers'],
+    }),
   }),
 });
 
@@ -131,4 +141,5 @@ export const {
   useInviteMemberMutation,
   useAcceptInvitationMutation,
   useUpdateMemberRoleMutation,
+  useRevokeMemberMutation,
 } = organizationApi;

@@ -14,12 +14,22 @@ import { UnauthorizedPage } from '@/features/auth/UnauthorizedPage';
 import { BusinessOverviewPage } from '@/features/business/BusinessOverviewPage';
 import { OrganizationSettingsPage } from '@/features/business/OrganizationSettingsPage';
 import { TeamMembersPage } from '@/features/business/TeamMembersPage';
+import { CustomerBookPage } from '@/features/customer/CustomerBookPage';
+import { CustomerOrdersPage } from '@/features/customer/CustomerOrdersPage';
+import { DeliveriesPage } from '@/features/deliveries/DeliveriesPage';
+import { IntegrationsPage } from '@/features/deliveries/IntegrationsPage';
+import { DispatchConsolePage } from '@/features/dispatch/DispatchConsolePage';
+import { DriverPortalPage } from '@/features/driver/DriverPortalPage';
+import { DriversPage } from '@/features/fleet/DriversPage';
+import { HubsPage } from '@/features/fleet/HubsPage';
+import { ZonesPage } from '@/features/fleet/ZonesPage';
 import { HomePage } from '@/features/foundation/HomePage';
 import { LoginPage } from '@/features/foundation/LoginPage';
 import { NotFoundPage } from '@/features/foundation/NotFoundPage';
 import { RegisterPage } from '@/features/foundation/RegisterPage';
 import { PlatformAuditLogsPage } from '@/features/platform/PlatformAuditLogsPage';
 import { PlatformOrganizationsPage } from '@/features/platform/PlatformOrganizationsPage';
+import { PublicTrackingPage } from '@/features/tracking/PublicTrackingPage';
 
 /**
  * Modular route tree prepared for future portal route groups:
@@ -38,7 +48,24 @@ export const appRoutes: RouteObject[] = [
       { path: 'register', element: <RegisterPage /> },
       { path: 'forgot-password', element: <ForgotPasswordPage /> },
       { path: 'reset-password', element: <ResetPasswordPage /> },
+      { path: 'track/:trackingToken', element: <PublicTrackingPage /> },
       { path: 'unauthorized', element: <UnauthorizedPage /> },
+      {
+        path: 'customer/book',
+        element: (
+          <RequireAuth>
+            <CustomerBookPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: 'customer/orders',
+        element: (
+          <RequireAuth>
+            <CustomerOrdersPage />
+          </RequireAuth>
+        ),
+      },
       {
         path: 'profile',
         element: (
@@ -76,6 +103,62 @@ export const appRoutes: RouteObject[] = [
         element: (
           <RequirePermission permission={PERMISSIONS.MEMBERS_READ}>
             <TeamMembersPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'app/hubs',
+        element: (
+          <RequirePermission permission={PERMISSIONS.HUBS_READ}>
+            <HubsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'app/zones',
+        element: (
+          <RequirePermission permission={PERMISSIONS.ZONES_READ}>
+            <ZonesPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'app/drivers',
+        element: (
+          <RequirePermission permission={PERMISSIONS.DRIVERS_READ}>
+            <DriversPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'app/deliveries',
+        element: (
+          <RequirePermission permission={PERMISSIONS.DELIVERIES_READ}>
+            <DeliveriesPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'app/dispatch',
+        element: (
+          <RequirePermission permission={PERMISSIONS.DISPATCH_READ}>
+            <DispatchConsolePage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'app/integrations',
+        element: (
+          <RequirePermission permission={PERMISSIONS.APIKEYS_MANAGE}>
+            <IntegrationsPage />
+          </RequirePermission>
+        ),
+      },
+      {
+        path: 'driver',
+        element: (
+          <RequirePermission permission={PERMISSIONS.DRIVERS_SELF_MANAGE}>
+            <DriverPortalPage />
           </RequirePermission>
         ),
       },

@@ -5,7 +5,7 @@
 1. **Modular Monolith Backend + Shared Contract Package:** Single deployable Express + Socket.IO + BullMQ runtime (`apps/api`) backed by strict TypeScript contracts in `packages/shared`, ensuring zero drift between frontend validation, backend DTOs, RBAC rules, and state machines.
 2. **100% Free & Swappable Adapter Layer:** All external infrastructure (Maps/Routing, Geocoding, Payments, Object Storage, Email) sits behind TypeScript interfaces in `apps/api/src/adapters/`.
 3. **Backend-First Truth & Strict Tenant Isolation:** No client-trusted tenant identifiers; every repository query enforces `organizationId` (and `hubId` when hub-scoped).
-4. **Eventual Consistency via Transactional Outbox + BullMQ:** State mutations commit atomically inside MongoDB Replica Set (`rs0`) transactions alongside `outboxEvents`, then fan out reliably to Socket.IO rooms, emails, and tenant webhooks.
+4. **Eventual Consistency via Transactional Outbox (₹0 Redis-Free Default):** State mutations commit atomically inside MongoDB Replica Set (`rs0` / Atlas M0) transactions alongside `outboxEvents`. By default (`REDIS_ENABLED=false`), DispatchOS runs on a single instance using in-memory `CacheStore`/`InProcessLock` (`apps/api/src/adapters/infra/`) plus MongoDB-backed polling jobs (starting in Phase 5); Redis + BullMQ + `@socket.io/redis-adapter` remain cleanly optional for future multi-instance scaling.
 
 ---
 

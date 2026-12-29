@@ -1,7 +1,7 @@
 # DispatchOS — Product Requirements Document (PRD v1.0)
 
-**Document Version:** 1.0 (Initial Baseline)  
-**Status:** Pending Stakeholder Confirmation (Phase 0)  
+**Document Version:** 1.4 (Updated after Phase 5 Completion — v0.5.0)  
+**Status:** Active Implementation (Phases 0–5 Complete; Phases 6–10 Planned)  
 **Tagline:** *One Platform. Every Delivery. Complete Operational Control.*  
 **Category:** Multi-Tenant B2B Last-Mile Delivery, Fleet Dispatch & Live Tracking SaaS
 
@@ -11,7 +11,7 @@
 
 **DispatchOS** is a production-oriented, multi-tenant **Last-Mile Delivery & Fleet Dispatch SaaS** built end-to-end in **TypeScript** on a **100% free, open-source, zero-cost infrastructure stack**. It empowers delivery businesses, logistics operators, pharmacies, restaurants, and local commerce fleets to manage hubs, geofenced delivery zones, drivers, delivery intake, automated dispatch, real-time GPS tracking, verified proof of delivery (POD), and SLA analytics from one unified platform.
 
-Every external dependency runs locally via Docker Compose and deploys on zero-cost/free-tier infrastructure without requiring paid API keys. Commercial gateways (Razorpay, Stripe, Mapbox, Google Maps, S3, SES) are abstracted behind clean adapter interfaces so they can be swapped in via configuration without altering domain logic.
+- **Zero-Cost Default (Redis-Free Mode):** DispatchOS runs out-of-the-box with `REDIS_ENABLED=false` on MongoDB Atlas M0 (or local `rs0`) + single-instance Express + static React SPA (Vercel/Netlify + Render free tier). Queue, cache, and lock interfaces (`apps/api/src/adapters/infra/`) allow plugging in Redis/BullMQ later for multi-instance horizontal scaling without rewriting domain logic.
 
 ---
 
@@ -137,9 +137,9 @@ $$\text{Score} = 0.40 D + 0.25 W + 0.15 C + 0.10 Z + 0.10 R$$
 - `C`: Vehicle weight/volume capacity fit
 - `Z`: Geofenced zone / hub affinity (`1.0` inside assigned zone/hub, `0.5` fallback)
 - `R`: Historical acceptance and on-time reliability score
-- Protected by Redis distributed lock (`lock:dispatch:delivery:{id}`) + MongoDB atomic `findOneAndUpdate` + partial unique indexes on `deliveryAssignments` (`OFFERED` / `ACCEPTED`).
+- Protected by `DistributedLock` (`InProcessLock` in default ₹0 Redis-free mode, swappable for Redis lock) + MongoDB atomic `findOneAndUpdate` + named partial unique indexes on `deliveryAssignments` (`uniq_delivery_offered`, `uniq_delivery_accepted`).
 - While an offer is `OFFERED`, the delivery remains `QUEUED` (only `pendingOfferCount` on the driver is reserved). When the driver accepts, the assignment becomes `ACCEPTED` and the delivery atomically transitions `QUEUED -> ASSIGNED`.
-- 45-second BullMQ delayed offer timeout automatically expires unanswered offers, releases the driver's pending offer reservation, excludes the timed-out driver for that round, and cascades to the next candidate (up to 3 attempts before alerting dispatchers).
+- 45-second `OfferTimeoutWorker` (2s MongoDB polling loop in Redis-free mode, swappable for BullMQ delayed jobs) automatically expires unanswered offers, releases the driver's pending offer reservation, excludes the timed-out driver for that round, and cascades to the next candidate (up to 3 attempts before writing a `dispatch.escalation` outbox event).
 
 ### 6.4 Real-Time Tracking & GPS Validation
 - Socket.IO rooms (`org:{id}`, `org:{id}:dispatch`, `hub:{id}`, `driver:{id}`, `delivery:{id}`) gated by JWT/trackingToken handshake + DB ownership checks.
