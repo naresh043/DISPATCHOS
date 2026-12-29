@@ -10,7 +10,7 @@ import {
 } from '@dispatchos/shared';
 import { createAppStore } from '@/app/store';
 import { setCredentials } from '@/features/auth/authSlice';
-import { baseQueryWithReauth, resetRefreshMutexForTests } from '@/services/api/baseApi';
+import { baseQueryWithReauth, resetRefreshMutexForTests } from '@/shared/api/baseApi';
 import { renderAppRoute } from './test-utils';
 
 const sampleSession: AuthSessionDto = {

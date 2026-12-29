@@ -1,10 +1,10 @@
 import mongoose from 'mongoose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { parseEnv } from '../../src/config/env.js';
-import { ConsoleEmailAdapter } from '../../src/adapters/email/emailService.js';
-import { createLogger } from '../../src/config/logger.js';
+import { parseEnv } from '../../src/core/config/env.js';
+import { ConsoleEmailAdapter } from '../../src/core/adapters/email/emailService.js';
+import { createLogger } from '../../src/core/config/logger.js';
 import { AuthService } from '../../src/modules/auth/auth.service.js';
-import { createMongooseRepositories } from '../../src/repositories/mongooseRepositories.js';
+import { createMongooseRepositories } from '../../src/core/db/repositories/index.js';
 import {
   AuditLogModel,
   MembershipModel,
@@ -12,7 +12,7 @@ import {
   RefreshTokenModel,
   SubscriptionModel,
   UserModel,
-} from '../../src/models/index.js';
+} from '../../src/core/db/models.js';
 
 const testMongoUri = process.env['TEST_MONGODB_URI'];
 const describeIfLiveMongo = testMongoUri ? describe : describe.skip;

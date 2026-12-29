@@ -3,22 +3,22 @@ import { ExternalLink, PackagePlus, ShoppingBag, Star } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppDispatch } from '@/app/hooks';
-import { Alert } from '@/components/feedback/Alert';
-import { Skeleton } from '@/components/feedback/Skeleton';
-import { PageHeader } from '@/components/layout/PageHeader';
-import { Badge, type BadgeVariant } from '@/components/ui/Badge';
-import { Button, buttonVariants } from '@/components/ui/Button';
-import { Card, CardContent } from '@/components/ui/Card';
-import { Dialog } from '@/components/ui/Dialog';
-import { Input } from '@/components/ui/Input';
-import { Label } from '@/components/ui/Label';
-import { pushToast } from '@/features/notifications/toastSlice';
-import { normalizeApiError } from '@/services/api/baseApi';
+import { Alert } from '@/shared/components/feedback/Alert';
+import { Skeleton } from '@/shared/components/feedback/Skeleton';
+import { PageHeader } from '@/shared/components/layout/PageHeader';
+import { Badge, type BadgeVariant } from '@/shared/components/ui/Badge';
+import { Button, buttonVariants } from '@/shared/components/ui/Button';
+import { Card, CardContent } from '@/shared/components/ui/Card';
+import { Dialog } from '@/shared/components/ui/Dialog';
+import { Input } from '@/shared/components/ui/Input';
+import { Label } from '@/shared/components/ui/Label';
+import { pushToast } from '@/shared/notifications/toastSlice';
+import { normalizeApiError } from '@/shared/api/baseApi';
 import {
   useCancelCustomerOrderMutation,
   useGetMyCustomerOrdersQuery,
   useRateCustomerOrderMutation,
-} from '@/services/api/deliveryApi';
+} from '@/shared/api/deliveryApi';
 
 function badgeFor(status: DeliveryStatus): BadgeVariant {
   if (status === 'DELIVERED') return 'success';

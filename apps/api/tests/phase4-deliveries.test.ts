@@ -1,14 +1,14 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { ERROR_CODES } from '@dispatchos/shared';
-import { InMemoryCacheStore } from '../src/adapters/infra/index.js';
+import { InMemoryCacheStore } from '../src/core/adapters/infra/index.js';
 import {
   computeHaversineEstimate,
   type RoutingAdapter,
-} from '../src/adapters/routing/routingAdapter.js';
+} from '../src/core/adapters/routing/routingAdapter.js';
 import { createApp } from '../src/app.js';
-import { parseEnv } from '../src/config/env.js';
-import { createLogger } from '../src/config/logger.js';
+import { parseEnv } from '../src/core/config/env.js';
+import { createLogger } from '../src/core/config/logger.js';
 import { parseCsvToObjects } from '../src/modules/deliveries/csvParser.js';
 import { TestEmailService, createTestRepositories } from './helpers/testRepositories.js';
 

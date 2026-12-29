@@ -135,6 +135,7 @@ Error responses follow the same shape with `success: false`, `error: { code, det
 | `POST` | `/api/v1/deliveries/:id/cancel` | `deliveries.cancel` (Scoped) | Cancel if in `CREATED`, `QUEUED`, or `ASSIGNED` |
 | `POST` | `/api/v1/deliveries/:id/rate` | `deliveries.rate` (Customer Owner) | Submit 1–5 star rating after `DELIVERED` |
 | `GET` | `/api/v1/track/:trackingToken` | Public (Token-scoped) | Non-sensitive live tracking DTO + masked driver/vehicle info (**NO OTP, NO PII**) |
+| `GET` | `/api/v1/track/:trackingToken/route` | Public (Token-scoped) | Cached OSRM/interpolated route polyline, breadcrumb trail & sanitized live rider position (**NO internal IDs**) |
 | `POST` | `/api/v1/integrations/deliveries` | `x-api-key` + `idempotency-key` | External merchant/ERP order ingestion |
 
 ### 2.9 Dispatch Engine (`/dispatch`)
@@ -151,8 +152,8 @@ Error responses follow the same shape with `success: false`, `error: { code, det
 ### 2.10 Tracking, Lifecycle Execution & Proof of Delivery (POD)
 | Method | Path | Auth / Permission | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/tracking/location` | `tracking.location.write` (Rate-limited) | Ingest GPS ping, validate speed/staleness, update Redis + broadcast |
-| `GET` | `/api/v1/tracking/deliveries/:deliveryId` | `tracking.read` (Scoped) | Latest driver coordinate, route polyline, ETA, recent trail |
+| `POST` | `/api/v1/tracking/location` | `tracking.location.write` (Rate-limited) | Ingest GPS ping, validate staleness/teleportation, update cache + throttled `locationHistory` + broadcast |
+| `GET` | `/api/v1/tracking/deliveries/:deliveryId` | `tracking.read` (Scoped) | Latest driver coordinate, route polyline, ETA, recent trail (tenant/hub/driver/customer scoped) |
 | `POST` | `/api/v1/deliveries/:id/status` | `deliveries.status.update` | Advance delivery state (`PICKUP_EN_ROUTE`, `PICKED_UP`, `IN_TRANSIT`, `ARRIVED`) |
 | `POST` | `/api/v1/deliveries/:id/verify-otp` | `pod.submit` (Rate-limited) | Verify 6-digit OTP (max 5 attempts before lockout) |
 | `POST` | `/api/v1/deliveries/:id/proof` | `pod.submit` | Upload POD photo (multipart, magic-byte checked <= 5MB) / signature |

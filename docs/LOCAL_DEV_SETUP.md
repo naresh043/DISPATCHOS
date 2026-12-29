@@ -29,7 +29,7 @@ This guide walks you step-by-step through setting up **DispatchOS** on **Windows
 - **How you use it:** Connect using `MONGODB_URI=mongodb://localhost:27017/dispatchos?replicaSet=rs0&directConnection=true`.
 
 ### 1.4 Optional Redis (`REDIS_ENABLED=false` Default)
-- **₹0 Default Mode:** By default, DispatchOS runs **without Redis** using MongoDB Atlas M0 (or local `rs0`) for atomic transactions/locks/TTL caches, an in-memory `CacheStore`/`InProcessLock` (`apps/api/src/adapters/infra/`), single-instance Socket.IO, and (starting in Phase 5) a MongoDB-backed polling worker for 45s offer timeouts and retries.
+- **₹0 Default Mode:** By default, DispatchOS runs **without Redis** using MongoDB Atlas M0 (or local `rs0`) for atomic transactions/locks/TTL caches, an in-memory `CacheStore`/`InProcessLock` (`apps/api/src/core/adapters/infra/`), single-instance Socket.IO, and (starting in Phase 5) a MongoDB-backed polling worker for 45s offer timeouts and retries.
 - **When You Want Redis Later:** Set `REDIS_ENABLED=true` and `REDIS_URL=...` in `.env`. In Docker Compose, Redis lives under the optional `redis` profile (`docker compose --profile redis up -d`).
 
 ### 1.5 MinIO (S3-Compatible Object Storage)

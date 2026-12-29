@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   closePolygonRing,
+  computeBearingDegrees,
   haversineDistanceKm,
+  interpolateRoutePolyline,
   isPointInPolygon,
   type GeoPolygon,
 } from '../src/index.js';
@@ -58,5 +60,16 @@ describe('@dispatchos/shared — Geospatial Helpers', () => {
     expect(closed).toHaveLength(4);
     expect(closed[3]).toEqual([77.6, 12.9]);
     expect(closePolygonRing(closed)).toHaveLength(4);
+  });
+
+  it('computes compass bearings and curved fallback route polylines accurately', () => {
+    expect(computeBearingDegrees([77.6, 12.9], [77.6, 13.0])).toBeCloseTo(0, 0);
+    expect(computeBearingDegrees([77.6, 12.9], [77.7, 12.9])).toBeCloseTo(90, 0);
+    expect(computeBearingDegrees([77.6, 12.9], [77.6, 12.8])).toBeCloseTo(180, 0);
+
+    const line = interpolateRoutePolyline([77.6408, 12.9784], [77.6245, 12.9352], 10);
+    expect(line).toHaveLength(11);
+    expect(line[0]).toEqual([77.6408, 12.9784]);
+    expect(line[10]).toEqual([77.6245, 12.9352]);
   });
 });

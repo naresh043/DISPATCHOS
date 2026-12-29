@@ -30,7 +30,7 @@
 
 ## Phase 2.5: ₹0 Redis-Free Baseline
 - [x] `REDIS_ENABLED=false` default in `env.ts` + graceful startup in `server.ts` + `/api/v1/ready` reports `redis.mode: "disabled"`
-- [x] Adapter interfaces in `apps/api/src/adapters/infra/` (`CacheStore`, `DistributedLock`, `JobScheduler`)
+- [x] Adapter interfaces in `apps/api/src/core/adapters/infra/` (`CacheStore`, `DistributedLock`, `JobScheduler`)
 - [x] Docker Compose `redis` moved behind `profiles: ["redis"]`
 - [x] `.env` & `.env.example` prepared with empty `MONGODB_URI=` placeholder for MongoDB Atlas M0
 
@@ -69,11 +69,14 @@
 - [x] **Test Gate:** Parallel 5-way `auto-assign` concurrency test, scoring unit tests, cascade/escalation/RBAC API tests, and Dispatch/Driver UI tests passing (**65/65 tests across 19 files**)
 
 ## Phase 6: Live GPS Tracking & Socket.IO
-- [ ] Socket.IO + `@socket.io/redis-adapter` + room authorization handshake
-- [ ] GPS ingestion validation (bounds, staleness >2m, speed jump >180 km/h)
-- [ ] Redis geo cache (`driver:loc:{driverId}`) + throttled `locationHistory` persistence
-- [ ] Public Live Tracking Page (`/track/:trackingToken`) with Leaflet route & ETA (no OTP, no PII)
-- [ ] Driver "Simulate Route Movement" demo toggle
+- [x] Single-node Socket.IO gateway (`socket.io` + `socket.io-client`; `@socket.io/redis-adapter` optional later) with zero-trust JWT / `trackingToken` handshake & room authorization guards
+- [x] GPS ingestion validation (`locationPingSchema`, staleness >2m, future >30s, speed jump >180 km/h)
+- [x] Live geo cache (`driver:loc:{driverId}`, 10m TTL) + throttled `locationHistory` persistence (15s / 50m) + 7-day MongoDB TTL index
+- [x] OSRM road route polyline (+ curved `interpolateRoutePolyline` fallback) & zero-PII `GET /track/:trackingToken/route`
+- [x] Upgraded `LeafletMap` (smooth gliding rotated rider markers + radar halo + `P`/`D`/`H` pins + polylines) & Dispatch Console live WS updates
+- [x] Public Live Tracking Page (`/track/:trackingToken`) with real-time Socket.IO HUD, milestone stepper, ETA card & speed readout (zero OTP, zero PII)
+- [x] Driver **Device GPS** & **Simulate Route Movement** zero-hardware demo broadcaster
+- [x] **Test Gate:** Real-TCP Socket.IO authorization/leak/sanitization tests, GPS throttling tests, bearing/polyline tests & UI simulator tests passing (**70/70 tests across 21 files**)
 
 ## Phase 7: Delivery Execution & Proof of Delivery (POD)
 - [ ] Mobile-First Driver Portal (`/driver/*`, `375px+`)

@@ -1,5 +1,7 @@
 import {
   DRIVER_AVAILABILITY_STATUSES,
+  computeBearingDegrees,
+  interpolateRoutePolyline,
   type DeliveryStatus,
   type DriverAvailabilityStatus,
   type UpdateDeliveryStatusInput,
@@ -11,41 +13,53 @@ import {
   Bike,
   CheckCircle2,
   Clock,
+  Gauge,
+  LocateFixed,
   MapPin,
   Navigation,
   Package,
+  Play,
   Power,
+  Radio,
   ShieldAlert,
+  Square,
   XCircle,
   Zap,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useAppDispatch } from '@/app/hooks';
-import { Alert } from '@/components/feedback/Alert';
-import { Skeleton } from '@/components/feedback/Skeleton';
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAppDispatch, useAppSelector } from '@/app/hooks';
+import { Alert } from '@/shared/components/feedback/Alert';
+import { Skeleton } from '@/shared/components/feedback/Skeleton';
+import {
+  LeafletMap,
+  type MapMarkerItem,
+  type MapPolylineItem,
+} from '@/shared/components/maps/LeafletMap';
+import { Badge } from '@/shared/components/ui/Badge';
+import { Button } from '@/shared/components/ui/Button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/Card';
-import { Dialog } from '@/components/ui/Dialog';
-import { pushToast } from '@/features/notifications/toastSlice';
-import { normalizeApiError } from '@/services/api/baseApi';
-import { useUpdateDeliveryStatusMutation } from '@/services/api/deliveryApi';
+} from '@/shared/components/ui/Card';
+import { Dialog } from '@/shared/components/ui/Dialog';
+import { pushToast } from '@/shared/notifications/toastSlice';
+import { normalizeApiError } from '@/shared/api/baseApi';
+import { useUpdateDeliveryStatusMutation } from '@/shared/api/deliveryApi';
 import {
   useAcceptOfferMutation,
   useGetMyDriverAssignmentsQuery,
   useRejectOfferMutation,
-} from '@/services/api/dispatchApi';
+} from '@/shared/api/dispatchApi';
 import {
   useGetMyDriverProfileQuery,
   useUpdateMyAvailabilityMutation,
-} from '@/services/api/fleetApi';
-import { cn } from '@/utils/cn';
+} from '@/shared/api/fleetApi';
+import { usePostLocationPingMutation } from '@/shared/api/trackingApi';
+import { useSocket } from '@/shared/hooks/useSocket';
+import { cn } from '@/shared/utils/cn';
 
 const OFFER_TTL_MS = 45_000;
 
@@ -96,10 +110,19 @@ function formatOfferCountdown(expiresAtIso: string, nowMs: number) {
 
 export function DriverPortalPage() {
   const dispatch = useAppDispatch();
+  const session = useAppSelector((state) => state.auth.session);
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const { data: profile, isLoading, error } = useGetMyDriverProfileQuery();
-  const { data: assignments } = useGetMyDriverAssignmentsQuery(undefined, {
-    skip: !profile,
-    pollingInterval: 4_000,
+  const { data: assignments, refetch: refetchAssignments } =
+    useGetMyDriverAssignmentsQuery(undefined, {
+      skip: !profile,
+      pollingInterval: 4_000,
+    });
+
+  const { socket, status: socketStatus } = useSocket({
+    token: accessToken,
+    organizationId: session?.activeOrganizationId,
+    enabled: Boolean(accessToken && profile),
   });
 
   const [updateAvailability, { isLoading: isUpdating, error: updateError }] =
@@ -109,10 +132,25 @@ export function DriverPortalPage() {
     useRejectOfferMutation();
   const [updateDeliveryStatus, { isLoading: isAdvancing }] =
     useUpdateDeliveryStatusMutation();
+  const [postLocationPing] = usePostLocationPingMutation();
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [rejectTargetId, setRejectTargetId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
+
+  // Live GPS & Zero-Hardware Route Simulator state
+  const [gpsMode, setGpsMode] = useState<'off' | 'device' | 'simulate'>('off');
+  const [simProgressPct, setSimProgressPct] = useState(0);
+  const [telemetry, setTelemetry] = useState<{
+    lat: number;
+    lng: number;
+    heading: number;
+    speedKmh: number;
+    via: 'ws' | 'http';
+    at: string;
+  } | null>(null);
+  const simTimerRef = useRef<number | null>(null);
+  const geoWatchRef = useRef<number | null>(null);
 
   const pendingOffers = Array.isArray(assignments?.pendingOffers)
     ? assignments.pendingOffers
@@ -129,6 +167,234 @@ export function DriverPortalPage() {
     const id = window.setInterval(() => setNowMs(Date.now()), 1_000);
     return () => window.clearInterval(id);
   }, [pendingOffers.length]);
+
+  // Listen for instant Socket.IO offer notifications
+  useEffect(() => {
+    if (!socket) return undefined;
+    const onOfferEvent = () => void refetchAssignments();
+    socket.on('dispatch:offer', onOfferEvent);
+    socket.on('dispatch:offer-expired', onOfferEvent);
+    return () => {
+      socket.off('dispatch:offer', onOfferEvent);
+      socket.off('dispatch:offer-expired', onOfferEvent);
+    };
+  }, [socket, refetchAssignments]);
+
+  const stopGpsStreams = useCallback(() => {
+    if (simTimerRef.current !== null) {
+      window.clearInterval(simTimerRef.current);
+      simTimerRef.current = null;
+    }
+    if (
+      geoWatchRef.current !== null &&
+      typeof navigator !== 'undefined' &&
+      navigator.geolocation
+    ) {
+      navigator.geolocation.clearWatch(geoWatchRef.current);
+      geoWatchRef.current = null;
+    }
+    setGpsMode('off');
+  }, []);
+
+  useEffect(() => stopGpsStreams, [stopGpsStreams]);
+
+  const emitGpsPing = useCallback(
+    async (ping: {
+      deliveryId: string | null;
+      lat: number;
+      lng: number;
+      heading: number;
+      speedKmh: number;
+    }) => {
+      const payload = {
+        ...ping,
+        timestamp: new Date().toISOString(),
+      };
+
+      if (socket && socketStatus === 'connected') {
+        socket.emit('driver:ping', payload);
+        setTelemetry({
+          lat: ping.lat,
+          lng: ping.lng,
+          heading: ping.heading,
+          speedKmh: ping.speedKmh,
+          via: 'ws',
+          at: new Date().toLocaleTimeString(),
+        });
+        return;
+      }
+
+      try {
+        await postLocationPing(payload).unwrap();
+        setTelemetry({
+          lat: ping.lat,
+          lng: ping.lng,
+          heading: ping.heading,
+          speedKmh: ping.speedKmh,
+          via: 'http',
+          at: new Date().toLocaleTimeString(),
+        });
+      } catch {
+        // Non-blocking telemetry warning ignored during rapid simulation ticks
+      }
+    },
+    [socket, socketStatus, postLocationPing]
+  );
+
+  const primaryDelivery = activeDeliveries[0] ?? null;
+
+  const handleToggleDeviceGps = () => {
+    if (gpsMode === 'device') {
+      stopGpsStreams();
+      return;
+    }
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      dispatch(
+        pushToast({
+          title: 'Browser GPS unavailable',
+          description: 'Use Simulate Route Movement to test live tracking from a laptop.',
+          variant: 'warning',
+        })
+      );
+      return;
+    }
+    stopGpsStreams();
+    setGpsMode('device');
+    geoWatchRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        void emitGpsPing({
+          deliveryId: primaryDelivery?.id ?? null,
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          heading: pos.coords.heading ?? 0,
+          speedKmh: pos.coords.speed ? Math.max(0, pos.coords.speed * 3.6) : 0,
+        });
+      },
+      () => {
+        stopGpsStreams();
+        dispatch(
+          pushToast({
+            title: 'Location permission denied',
+            description: 'Try Simulate Route Movement instead.',
+            variant: 'warning',
+          })
+        );
+      },
+      { enableHighAccuracy: true, maximumAge: 5_000 }
+    );
+  };
+
+  const handleToggleRouteSimulation = () => {
+    if (gpsMode === 'simulate') {
+      stopGpsStreams();
+      return;
+    }
+    stopGpsStreams();
+
+    const start: [number, number] = primaryDelivery
+      ? primaryDelivery.pickup.location.coordinates
+      : profile?.currentLocation.coordinates ?? [77.6408, 12.9784];
+    const end: [number, number] = primaryDelivery
+      ? primaryDelivery.dropoff.location.coordinates
+      : [start[0] - 0.016, start[1] - 0.025];
+
+    const waypoints = interpolateRoutePolyline(start, end, 20);
+    let idx = 0;
+    setGpsMode('simulate');
+    setSimProgressPct(0);
+
+    const step = () => {
+      const curr = waypoints[idx];
+      const next = waypoints[Math.min(idx + 1, waypoints.length - 1)];
+      if (!curr || !next) {
+        stopGpsStreams();
+        return;
+      }
+      const heading = computeBearingDegrees(curr, next);
+      const speedKmh = idx >= waypoints.length - 1 ? 0 : 28 + (idx % 4) * 3;
+      void emitGpsPing({
+        deliveryId: primaryDelivery?.id ?? null,
+        lat: curr[1],
+        lng: curr[0],
+        heading,
+        speedKmh,
+      });
+      setSimProgressPct(Math.round((idx / (waypoints.length - 1)) * 100));
+
+      if (idx >= waypoints.length - 1) {
+        stopGpsStreams();
+        dispatch(
+          pushToast({
+            title: 'Simulated route complete',
+            description: 'Rider reached the drop-off pin! You can now mark Arrived.',
+            variant: 'success',
+          })
+        );
+        return;
+      }
+      idx += 1;
+    };
+
+    step();
+    simTimerRef.current = window.setInterval(step, 2_500);
+  };
+
+  const simMarkers: MapMarkerItem[] = useMemo(() => {
+    const list: MapMarkerItem[] = [];
+    if (primaryDelivery) {
+      list.push(
+        {
+          id: 'drv-pick',
+          lat: primaryDelivery.pickup.location.coordinates[1],
+          lng: primaryDelivery.pickup.location.coordinates[0],
+          label: 'Pickup',
+          color: '#4f46e5',
+          kind: 'pickup',
+        },
+        {
+          id: 'drv-drop',
+          lat: primaryDelivery.dropoff.location.coordinates[1],
+          lng: primaryDelivery.dropoff.location.coordinates[0],
+          label: 'Drop-off',
+          color: '#059669',
+          kind: 'dropoff',
+        }
+      );
+    }
+    const lat = telemetry?.lat ?? profile?.currentLocation.coordinates[1];
+    const lng = telemetry?.lng ?? profile?.currentLocation.coordinates[0];
+    if (typeof lat === 'number' && typeof lng === 'number') {
+      list.push({
+        id: 'drv-self',
+        lat,
+        lng,
+        heading: telemetry?.heading ?? 0,
+        live: gpsMode !== 'off',
+        kind: 'driver',
+        label: 'You',
+        color: '#10b981',
+      });
+    }
+    return list;
+  }, [primaryDelivery, telemetry, profile, gpsMode]);
+
+  const simPolylines: MapPolylineItem[] = useMemo(() => {
+    if (!primaryDelivery) return [];
+    const pts = interpolateRoutePolyline(
+      primaryDelivery.pickup.location.coordinates,
+      primaryDelivery.dropoff.location.coordinates,
+      18
+    );
+    return [
+      {
+        id: 'drv-route',
+        points: pts.map(([lng, lat]) => [lat, lng]),
+        color: '#6366f1',
+        weight: 3.5,
+        dashArray: '6 6',
+      },
+    ];
+  }, [primaryDelivery]);
 
   const handleSetStatus = async (status: DriverAvailabilityStatus) => {
     try {
@@ -486,6 +752,113 @@ export function DriverPortalPage() {
                     </div>
                   );
                 })}
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {/* LIVE GPS BROADCASTER & ROUTE SIMULATOR */}
+          {isAvailable || activeDeliveries.length > 0 ? (
+            <Card className="overflow-hidden">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle as="h2" className="flex items-center gap-2">
+                    <Radio
+                      className={cn(
+                        'h-4 w-4',
+                        gpsMode !== 'off'
+                          ? 'animate-pulse text-emerald-500'
+                          : 'text-[var(--text-muted)]'
+                      )}
+                      aria-hidden="true"
+                    />
+                    <span>Live GPS Broadcaster</span>
+                  </CardTitle>
+                  <Badge variant={socketStatus === 'connected' ? 'success' : 'neutral'}>
+                    {socketStatus === 'connected' ? 'WS Live' : 'HTTP Sync'}
+                  </Badge>
+                </div>
+                <CardDescription>
+                  Stream real device GPS or simulate route movement to test live tracking without mobile hardware.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    size="sm"
+                    variant={gpsMode === 'device' ? 'danger' : 'outline'}
+                    onClick={handleToggleDeviceGps}
+                    className="min-h-10"
+                  >
+                    {gpsMode === 'device' ? (
+                      <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{gpsMode === 'device' ? 'Stop GPS' : 'Device GPS'}</span>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={gpsMode === 'simulate' ? 'danger' : 'primary'}
+                    onClick={handleToggleRouteSimulation}
+                    className="min-h-10"
+                  >
+                    {gpsMode === 'simulate' ? (
+                      <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>
+                      {gpsMode === 'simulate'
+                        ? 'Stop Sim'
+                        : 'Simulate Route'}
+                    </span>
+                  </Button>
+                </div>
+
+                {gpsMode === 'simulate' ? (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-semibold">
+                      <span className="text-emerald-600 dark:text-emerald-400">
+                        Simulating live movement...
+                      </span>
+                      <span className="tabular-nums font-mono">{simProgressPct}%</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-[var(--bg-muted)]">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300"
+                        style={{ width: `${simProgressPct}%` }}
+                      />
+                    </div>
+                  </div>
+                ) : null}
+
+                {telemetry ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-muted)]/60 px-3 py-2 text-[11px]">
+                    <span className="inline-flex items-center gap-1 font-mono">
+                      <Gauge className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+                      {Math.round(telemetry.speedKmh)} km/h · {Math.round(telemetry.heading)}°
+                    </span>
+                    <span className="font-mono text-[var(--text-muted)]">
+                      {telemetry.lat.toFixed(4)}, {telemetry.lng.toFixed(4)} ({telemetry.via.toUpperCase()})
+                    </span>
+                  </div>
+                ) : null}
+
+                <LeafletMap
+                  center={[
+                    telemetry?.lat ??
+                      primaryDelivery?.pickup.location.coordinates[1] ??
+                      profile.currentLocation.coordinates[1],
+                    telemetry?.lng ??
+                      primaryDelivery?.pickup.location.coordinates[0] ??
+                      profile.currentLocation.coordinates[0],
+                  ]}
+                  zoom={13}
+                  markers={simMarkers}
+                  polylines={simPolylines}
+                  className="h-[220px]"
+                  ariaLabel="Driver live GPS route preview map"
+                />
               </CardContent>
             </Card>
           ) : null}

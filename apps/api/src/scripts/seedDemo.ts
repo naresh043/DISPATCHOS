@@ -11,8 +11,8 @@ import {
   VEHICLE_TYPES,
 } from '@dispatchos/shared';
 import { Types } from 'mongoose';
-import { connectMongo, disconnectMongo } from '../config/database.js';
-import { getEnv } from '../config/env.js';
+import { connectMongo, disconnectMongo } from '../core/config/database.js';
+import { getEnv } from '../core/config/env.js';
 import {
   DeliveryZoneModel,
   DriverModel,
@@ -22,8 +22,8 @@ import {
   SubscriptionModel,
   UserModel,
   VehicleModel,
-} from '../models/index.js';
-import { hashPassword } from '../utils/crypto.js';
+} from '../core/db/models.js';
+import { hashPassword } from '../core/utils/crypto.js';
 
 const DEMO_PASSWORD = process.env['DEMO_SEED_PASSWORD'] ?? 'DispatchDemo123!';
 

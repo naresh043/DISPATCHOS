@@ -26,22 +26,22 @@ import {
   type ZoneLookupResultDto,
   type ZonesFilterQueryInput,
 } from '@dispatchos/shared';
-import type { EmailService } from '../../adapters/email/emailService.js';
-import type { AppEnv } from '../../config/env.js';
+import type { EmailService } from '../../core/adapters/email/emailService.js';
+import type { AppEnv } from '../../core/config/env.js';
 import {
   toDriverDto,
   toHubDto,
   toVehicleDto,
   toZoneDto,
-} from '../../repositories/mappers.js';
+} from '../../core/db/mappers.js';
 import type {
   DriverRecord,
   Phase2Repositories,
   UserRecord,
-} from '../../repositories/types.js';
-import type { TenantContext } from '../../types/express.js';
-import { AppError } from '../../utils/AppError.js';
-import { generateOpaqueToken, hashPassword, sha256Hex } from '../../utils/crypto.js';
+} from '../../core/db/repositories/types.js';
+import type { TenantContext } from '../../core/types/express.js';
+import { AppError } from '../../core/utils/AppError.js';
+import { generateOpaqueToken, hashPassword, sha256Hex } from '../../core/utils/crypto.js';
 import type { RequestMeta } from '../auth/auth.service.js';
 
 function getAllowedHubIds(tenant: TenantContext): string[] | undefined {

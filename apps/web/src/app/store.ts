@@ -1,8 +1,8 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { authReducer } from '@/features/auth/authSlice';
-import { toastReducer } from '@/features/notifications/toastSlice';
-import { themeReducer } from '@/features/theme/themeSlice';
-import { baseApi } from '@/services/api/baseApi';
+import { toastReducer } from '@/shared/notifications/toastSlice';
+import { themeReducer } from '@/shared/theme/themeSlice';
+import { baseApi } from '@/shared/api/baseApi';
 
 const rootReducer = combineReducers({
   [baseApi.reducerPath]: baseApi.reducer,

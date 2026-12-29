@@ -13,14 +13,14 @@ import {
   type UpdateMemberRoleInput,
   type UpdateOrganizationInput,
 } from '@dispatchos/shared';
-import type { EmailService } from '../../adapters/email/emailService.js';
-import type { AppEnv } from '../../config/env.js';
-import { toMembershipDto, toOrganizationDto } from '../../repositories/mappers.js';
-import type { Phase2Repositories, UserRecord } from '../../repositories/types.js';
-import type { TenantContext } from '../../types/express.js';
-import { AppError } from '../../utils/AppError.js';
-import { generateOpaqueToken, sha256Hex } from '../../utils/crypto.js';
-import { signAccessToken } from '../../utils/jwt.js';
+import type { EmailService } from '../../core/adapters/email/emailService.js';
+import type { AppEnv } from '../../core/config/env.js';
+import { toMembershipDto, toOrganizationDto } from '../../core/db/mappers.js';
+import type { Phase2Repositories, UserRecord } from '../../core/db/repositories/types.js';
+import type { TenantContext } from '../../core/types/express.js';
+import { AppError } from '../../core/utils/AppError.js';
+import { generateOpaqueToken, sha256Hex } from '../../core/utils/crypto.js';
+import { signAccessToken } from '../../core/utils/jwt.js';
 import type { RequestMeta } from '../auth/auth.service.js';
 
 export class OrganizationService {

@@ -9,9 +9,9 @@ import {
   createApiResponseSchema,
 } from '@dispatchos/shared';
 import { createApp } from '../src/app.js';
-import { parseEnv } from '../src/config/env.js';
-import { createLogger } from '../src/config/logger.js';
-import { AppError } from '../src/utils/AppError.js';
+import { parseEnv } from '../src/core/config/env.js';
+import { createLogger } from '../src/core/config/logger.js';
+import { AppError } from '../src/core/utils/AppError.js';
 
 const testEnv = parseEnv({
   NODE_ENV: 'test',

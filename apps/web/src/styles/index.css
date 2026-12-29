@@ -363,6 +363,45 @@
   filter: invert(100%) hue-rotate(195deg) brightness(0.86) contrast(0.92) saturate(0.6);
 }
 
+/* Smooth Uber/Zepto-grade marker glide & live radar pulse */
+.dispatchos-map-container .leaflet-marker-icon.dispatchos-smooth-marker {
+  transition: transform 0.9s linear;
+}
+
+@keyframes radar-ring {
+  0% {
+    transform: translate(-50%, -50%) scale(0.75);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.15);
+    opacity: 0;
+  }
+}
+
+.dispatchos-radar-halo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.38);
+  animation: radar-ring 1.9s ease-out infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dispatchos-radar-halo {
+    animation: none;
+    opacity: 0.25;
+    transform: translate(-50%, -50%);
+  }
+  .dispatchos-map-container .leaflet-marker-icon.dispatchos-smooth-marker {
+    transition: none;
+  }
+}
+
 /* Legacy scrollbar fallback for older WebKit/Blink engines */
 @supports not (scrollbar-color: auto) {
   html {

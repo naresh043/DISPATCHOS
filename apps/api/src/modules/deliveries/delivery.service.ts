@@ -23,27 +23,31 @@ import {
   type RateDeliveryInput,
   type UpdateDeliveryStatusInput,
 } from '@dispatchos/shared';
-import type { RoutingAdapter } from '../../adapters/routing/routingAdapter.js';
-import type { AppEnv } from '../../config/env.js';
+import type { RoutingAdapter } from '../../core/adapters/routing/routingAdapter.js';
+import {
+  NoopRealtimeEmitter,
+  type RealtimeEmitter,
+} from '../../core/realtime/socketGateway.js';
+import type { AppEnv } from '../../core/config/env.js';
 import {
   toApiKeyPublicDto,
   toCustomerOrderDto,
   toDeliveryDto,
   toPublicTrackingDto,
   type ApiKeyPublicDto,
-} from '../../repositories/mappers.js';
+} from '../../core/db/mappers.js';
 import type {
   DeliveryRecord,
   Phase2Repositories,
   UserRecord,
-} from '../../repositories/types.js';
-import type { TenantContext } from '../../types/express.js';
-import { AppError } from '../../utils/AppError.js';
+} from '../../core/db/repositories/types.js';
+import type { TenantContext } from '../../core/types/express.js';
+import { AppError } from '../../core/utils/AppError.js';
 import {
   encryptSecret,
   generateOpaqueToken,
   sha256Hex,
-} from '../../utils/crypto.js';
+} from '../../core/utils/crypto.js';
 import type { RequestMeta } from '../auth/auth.service.js';
 import { parseCsvToObjects } from './csvParser.js';
 
@@ -109,15 +113,18 @@ export class DeliveryService {
   private readonly env: AppEnv;
   private readonly repos: Phase2Repositories;
   private readonly routing: RoutingAdapter;
+  private readonly realtime: RealtimeEmitter;
 
   constructor(options: {
     env: AppEnv;
     repos: Phase2Repositories;
     routing: RoutingAdapter;
+    realtime?: RealtimeEmitter;
   }) {
     this.env = options.env;
     this.repos = options.repos;
     this.routing = options.routing;
+    this.realtime = options.realtime ?? new NoopRealtimeEmitter();
   }
 
   public async listPublicOrganizations(): Promise<PublicOrgListItem[]> {
@@ -421,6 +428,14 @@ export class DeliveryService {
         },
         session
       );
+
+      this.realtime.emitDeliveryCreated({
+        organizationId: params.organizationId,
+        hubId: created.hubId,
+        deliveryId: created.id,
+        deliveryStatus: created.deliveryStatus,
+        priority: created.package.priority,
+      });
 
       return created;
     });
@@ -959,6 +974,17 @@ export class DeliveryService {
       return next;
     });
 
+    this.realtime.emitDeliveryStatusUpdated({
+      organizationId: tenant.organizationId,
+      hubId: updated.hubId,
+      deliveryId: updated.id,
+      trackingToken: updated.trackingToken,
+      from: delivery.deliveryStatus,
+      to: updated.deliveryStatus,
+      assignedDriverId: updated.assignedDriverId,
+      timestamp: now.toISOString(),
+    });
+
     return toDeliveryDto(updated);
   }
 
@@ -1019,6 +1045,17 @@ export class DeliveryService {
         session
       );
       return next;
+    });
+
+    this.realtime.emitDeliveryStatusUpdated({
+      organizationId: delivery.organizationId,
+      hubId: updated.hubId,
+      deliveryId: updated.id,
+      trackingToken: updated.trackingToken,
+      from: delivery.deliveryStatus,
+      to: updated.deliveryStatus,
+      assignedDriverId: updated.assignedDriverId,
+      timestamp: now.toISOString(),
     });
 
     return toDeliveryDto(updated);

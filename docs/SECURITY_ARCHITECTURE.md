@@ -75,7 +75,7 @@ All **29 canonical permissions** live in a single source of truth in `packages/s
    - Access JWT (`15m` expiry) is stored strictly **in memory** inside the Redux auth slice (`auth.accessToken`) in `apps/web` — **never** in `localStorage` or `sessionStorage`, eliminating XSS token theft via web storage.
    - On browser reload, the SPA executes one bootstrap `POST /api/v1/auth/refresh` using the `HttpOnly` cookie to rehydrate the in-memory access token and `/auth/me` session.
 3. **Refresh-Cookie Path & Configuration:**
-   - Implemented in `apps/api/src/utils/cookies.ts` (`dispatchos_refresh`, `HttpOnly`, `Path=/api/v1/auth`, `SameSite` configurable, `Secure` enabled in production).
+   - Implemented in `apps/api/src/core/utils/cookies.ts` (`dispatchos_refresh`, `HttpOnly`, `Path=/api/v1/auth`, `SameSite` configurable, `Secure` enabled in production).
    - Access tokens enforce HS256, `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_ACCESS_SECRET !== JWT_REFRESH_SECRET`, and `passwordChangedAt` invalidation.
    - `BUSINESS_ADMIN` cannot assign or modify `BUSINESS_OWNER` or peer `BUSINESS_ADMIN` memberships (`canActorAssignTenantRole` in `@dispatchos/shared`); nobody can assign `SUPER_ADMIN` via tenant endpoints.
    - Cookie name: `dispatchos_refresh`

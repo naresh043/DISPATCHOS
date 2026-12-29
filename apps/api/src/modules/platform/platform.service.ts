@@ -6,9 +6,9 @@ import {
   type PlatformOrganizationsQueryInput,
   type PlatformUpdateOrganizationInput,
 } from '@dispatchos/shared';
-import { toAuditLogDto, toOrganizationDto } from '../../repositories/mappers.js';
-import type { Phase2Repositories, UserRecord } from '../../repositories/types.js';
-import { AppError } from '../../utils/AppError.js';
+import { toAuditLogDto, toOrganizationDto } from '../../core/db/mappers.js';
+import type { Phase2Repositories, UserRecord } from '../../core/db/repositories/types.js';
+import { AppError } from '../../core/utils/AppError.js';
 import type { RequestMeta } from '../auth/auth.service.js';
 
 export class PlatformService {

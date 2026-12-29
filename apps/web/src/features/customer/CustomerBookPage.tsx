@@ -15,22 +15,22 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { Alert } from '@/components/feedback/Alert';
-import { PageHeader } from '@/components/layout/PageHeader';
-import { LeafletMap } from '@/components/maps/LeafletMap';
-import { Badge } from '@/components/ui/Badge';
-import { Button, buttonVariants } from '@/components/ui/Button';
+import { Alert } from '@/shared/components/feedback/Alert';
+import { PageHeader } from '@/shared/components/layout/PageHeader';
+import { LeafletMap } from '@/shared/components/maps/LeafletMap';
+import { Badge } from '@/shared/components/ui/Badge';
+import { Button, buttonVariants } from '@/shared/components/ui/Button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/Card';
-import { Input } from '@/components/ui/Input';
-import { Label } from '@/components/ui/Label';
-import { pushToast } from '@/features/notifications/toastSlice';
-import { normalizeApiError } from '@/services/api/baseApi';
+} from '@/shared/components/ui/Card';
+import { Input } from '@/shared/components/ui/Input';
+import { Label } from '@/shared/components/ui/Label';
+import { pushToast } from '@/shared/notifications/toastSlice';
+import { normalizeApiError } from '@/shared/api/baseApi';
 import {
   useBookCustomerDeliveryMutation,
   useGetPublicOrgsQuery,
@@ -38,7 +38,7 @@ import {
   useLazySearchAddressQuery,
   type ComputedQuoteDto,
   type GeocodeResultDto,
-} from '@/services/api/deliveryApi';
+} from '@/shared/api/deliveryApi';
 
 function formatMoney(minor: number, currency = 'INR'): string {
   try {

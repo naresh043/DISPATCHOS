@@ -6,7 +6,7 @@ import {
   type Permission,
 } from '@dispatchos/shared';
 import { useAppSelector } from '@/app/hooks';
-import { Spinner } from '@/components/feedback/Spinner';
+import { Spinner } from '@/shared/components/feedback/Spinner';
 
 function AuthLoadingFallback() {
   return (

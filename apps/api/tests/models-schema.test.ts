@@ -8,6 +8,7 @@ import {
   DriverModel,
   HubModel,
   IdempotencyKeyModel,
+  LocationHistoryModel,
   MembershipModel,
   OrganizationModel,
   OutboxEventModel,
@@ -16,7 +17,7 @@ import {
   SubscriptionModel,
   UserModel,
   VehicleModel,
-} from '../src/models/index.js';
+} from '../src/core/db/models.js';
 
 describe('Phase 2 — Mongoose Schema & Index Definitions', () => {
   it('defines unique normalizedEmail and select:false passwordHash on User', () => {
@@ -173,6 +174,22 @@ describe('Phase 2 — Mongoose Schema & Index Definitions', () => {
     expect(
       indexes.some(
         ([fields]) => fields['status'] === 1 && fields['expiresAt'] === 1
+      )
+    ).toBe(true);
+  });
+
+  it('defines 2dsphere, trail, and 7-day TTL indexes on LocationHistory (Phase 6)', () => {
+    const indexes = LocationHistoryModel.schema.indexes();
+    expect(indexes.some(([fields]) => fields['location'] === '2dsphere')).toBe(true);
+    expect(
+      indexes.some(
+        ([fields]) => fields['deliveryId'] === 1 && fields['recordedAt'] === 1
+      )
+    ).toBe(true);
+    expect(
+      indexes.some(
+        ([fields, opts]) =>
+          fields['expiresAt'] === 1 && opts?.expireAfterSeconds === 0
       )
     ).toBe(true);
   });

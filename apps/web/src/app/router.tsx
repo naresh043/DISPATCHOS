@@ -1,6 +1,6 @@
 import { createBrowserRouter, type RouteObject } from 'react-router-dom';
 import { GLOBAL_ROLES, PERMISSIONS } from '@dispatchos/shared';
-import { AppShell } from '@/components/layout/AppShell';
+import { AppShell } from '@/shared/components/layout/AppShell';
 import { AcceptInvitationPage } from '@/features/auth/AcceptInvitationPage';
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
 import { ProfilePage } from '@/features/auth/ProfilePage';
@@ -11,25 +11,25 @@ import {
   RequirePermission,
 } from '@/features/auth/RouteGuards';
 import { UnauthorizedPage } from '@/features/auth/UnauthorizedPage';
-import { BusinessOverviewPage } from '@/features/business/BusinessOverviewPage';
-import { OrganizationSettingsPage } from '@/features/business/OrganizationSettingsPage';
-import { TeamMembersPage } from '@/features/business/TeamMembersPage';
+import { BusinessOverviewPage } from '@/features/ops/BusinessOverviewPage';
+import { OrganizationSettingsPage } from '@/features/ops/OrganizationSettingsPage';
+import { TeamMembersPage } from '@/features/ops/TeamMembersPage';
 import { CustomerBookPage } from '@/features/customer/CustomerBookPage';
 import { CustomerOrdersPage } from '@/features/customer/CustomerOrdersPage';
-import { DeliveriesPage } from '@/features/deliveries/DeliveriesPage';
-import { IntegrationsPage } from '@/features/deliveries/IntegrationsPage';
-import { DispatchConsolePage } from '@/features/dispatch/DispatchConsolePage';
+import { DeliveriesPage } from '@/features/ops/deliveries/DeliveriesPage';
+import { IntegrationsPage } from '@/features/ops/IntegrationsPage';
+import { DispatchConsolePage } from '@/features/ops/dispatch/DispatchConsolePage';
 import { DriverPortalPage } from '@/features/driver/DriverPortalPage';
-import { DriversPage } from '@/features/fleet/DriversPage';
-import { HubsPage } from '@/features/fleet/HubsPage';
-import { ZonesPage } from '@/features/fleet/ZonesPage';
-import { HomePage } from '@/features/foundation/HomePage';
-import { LoginPage } from '@/features/foundation/LoginPage';
-import { NotFoundPage } from '@/features/foundation/NotFoundPage';
-import { RegisterPage } from '@/features/foundation/RegisterPage';
-import { PlatformAuditLogsPage } from '@/features/platform/PlatformAuditLogsPage';
-import { PlatformOrganizationsPage } from '@/features/platform/PlatformOrganizationsPage';
-import { PublicTrackingPage } from '@/features/tracking/PublicTrackingPage';
+import { DriversPage } from '@/features/ops/fleet/DriversPage';
+import { HubsPage } from '@/features/ops/fleet/HubsPage';
+import { ZonesPage } from '@/features/ops/fleet/ZonesPage';
+import { HomePage } from '@/shared/pages/HomePage';
+import { LoginPage } from '@/features/auth/LoginPage';
+import { NotFoundPage } from '@/shared/pages/NotFoundPage';
+import { RegisterPage } from '@/features/auth/RegisterPage';
+import { PlatformAuditLogsPage } from '@/features/admin/PlatformAuditLogsPage';
+import { PlatformOrganizationsPage } from '@/features/admin/PlatformOrganizationsPage';
+import { PublicTrackingPage } from '@/features/customer/tracking/PublicTrackingPage';
 
 /**
  * Modular route tree prepared for future portal route groups:

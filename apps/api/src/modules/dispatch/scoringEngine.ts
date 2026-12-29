@@ -8,7 +8,7 @@ import type {
   DeliveryRecord,
   DriverRecord,
   VehicleRecord,
-} from '../../repositories/types.js';
+} from '../../core/db/repositories/types.js';
 
 export interface ScoredCandidate {
   driver: DriverRecord;

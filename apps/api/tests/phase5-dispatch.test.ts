@@ -7,14 +7,14 @@ import {
   ERROR_CODES,
   VEHICLE_STATUSES,
 } from '@dispatchos/shared';
-import { InMemoryCacheStore, InProcessLock } from '../src/adapters/infra/index.js';
+import { InMemoryCacheStore, InProcessLock } from '../src/core/adapters/infra/index.js';
 import {
   computeHaversineEstimate,
   type RoutingAdapter,
-} from '../src/adapters/routing/routingAdapter.js';
+} from '../src/core/adapters/routing/routingAdapter.js';
 import { createApp } from '../src/app.js';
-import { parseEnv } from '../src/config/env.js';
-import { createLogger } from '../src/config/logger.js';
+import { parseEnv } from '../src/core/config/env.js';
+import { createLogger } from '../src/core/config/logger.js';
 import {
   DISPATCH_OFFER_TTL_MS,
   DispatchService,
@@ -27,7 +27,7 @@ import type {
   DeliveryRecord,
   DriverRecord,
   VehicleRecord,
-} from '../src/repositories/types.js';
+} from '../src/core/db/repositories/types.js';
 import {
   TestEmailService,
   createTestRepositories,

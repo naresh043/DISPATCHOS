@@ -7,8 +7,8 @@ import {
   rejectOfferSchema,
   type Permission,
 } from '@dispatchos/shared';
-import { validateBody } from '../../middleware/validate.js';
-import { sendSuccess } from '../../utils/response.js';
+import { validateBody } from '../../core/middleware/validate.js';
+import { sendSuccess } from '../../core/utils/response.js';
 import type { RequestMeta } from '../auth/auth.service.js';
 import type { DispatchService } from './dispatch.service.js';
 

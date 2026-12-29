@@ -1,7 +1,7 @@
 # DispatchOS — Product Requirements Document (PRD v1.0)
 
-**Document Version:** 1.4 (Updated after Phase 5 Completion — v0.5.0)  
-**Status:** Active Implementation (Phases 0–5 Complete; Phases 6–10 Planned)  
+**Document Version:** 1.5 (Updated after Phase 6 Completion — v0.6.0)  
+**Status:** Active Implementation (Phases 0–6 Complete; Phases 7–10 Planned)  
 **Tagline:** *One Platform. Every Delivery. Complete Operational Control.*  
 **Category:** Multi-Tenant B2B Last-Mile Delivery, Fleet Dispatch & Live Tracking SaaS
 
@@ -11,7 +11,7 @@
 
 **DispatchOS** is a production-oriented, multi-tenant **Last-Mile Delivery & Fleet Dispatch SaaS** built end-to-end in **TypeScript** on a **100% free, open-source, zero-cost infrastructure stack**. It empowers delivery businesses, logistics operators, pharmacies, restaurants, and local commerce fleets to manage hubs, geofenced delivery zones, drivers, delivery intake, automated dispatch, real-time GPS tracking, verified proof of delivery (POD), and SLA analytics from one unified platform.
 
-- **Zero-Cost Default (Redis-Free Mode):** DispatchOS runs out-of-the-box with `REDIS_ENABLED=false` on MongoDB Atlas M0 (or local `rs0`) + single-instance Express + static React SPA (Vercel/Netlify + Render free tier). Queue, cache, and lock interfaces (`apps/api/src/adapters/infra/`) allow plugging in Redis/BullMQ later for multi-instance horizontal scaling without rewriting domain logic.
+- **Zero-Cost Default (Redis-Free Mode):** DispatchOS runs out-of-the-box with `REDIS_ENABLED=false` on MongoDB Atlas M0 (or local `rs0`) + single-instance Express + static React SPA (Vercel/Netlify + Render free tier). Queue, cache, and lock interfaces (`apps/api/src/core/adapters/infra/`) allow plugging in Redis/BullMQ later for multi-instance horizontal scaling without rewriting domain logic.
 
 ---
 
@@ -142,8 +142,8 @@ $$\text{Score} = 0.40 D + 0.25 W + 0.15 C + 0.10 Z + 0.10 R$$
 - 45-second `OfferTimeoutWorker` (2s MongoDB polling loop in Redis-free mode, swappable for BullMQ delayed jobs) automatically expires unanswered offers, releases the driver's pending offer reservation, excludes the timed-out driver for that round, and cascades to the next candidate (up to 3 attempts before writing a `dispatch.escalation` outbox event).
 
 ### 6.4 Real-Time Tracking & GPS Validation
-- Socket.IO rooms (`org:{id}`, `org:{id}:dispatch`, `hub:{id}`, `driver:{id}`, `delivery:{id}`) gated by JWT/trackingToken handshake + DB ownership checks.
-- GPS ingestion validates coordinates, rejects timestamps > 2 minutes stale, flags teleportation jumps (> 180 km/h implied speed), updates Redis (`driver:loc:{driverId}`, 10-min TTL), broadcasts recalculated ETA, and throttles `locationHistory` persistence (max every 15s or > 50m displacement).
+- Single-node Socket.IO rooms (`org:{id}`, `org:{id}:dispatch`, `hub:{id}`, `driver:{id}`, `delivery:{id}`, `tracking:{trackingToken}`) gated by JWT/`trackingToken` handshake + DB membership/ownership checks (`@socket.io/redis-adapter` pluggable later when scaling horizontally).
+- GPS ingestion validates coordinates, rejects timestamps > 2 minutes stale or > 30s future, flags teleportation jumps (> 180 km/h implied speed with >= 200m displacement), updates `driver:loc:{driverId}` in `CacheStore` (10-min TTL), broadcasts recalculated ETA, and throttles `locationHistory` persistence (max every 15s or >= 50m displacement; 7-day MongoDB TTL auto-cleanup).
 
 ### 6.5 Proof of Delivery (POD) & OTP Security
 - On pickup (`PICKED_UP` / `IN_TRANSIT`), generate a 6-digit OTP; persist `sha256(otp + salt)` for verification (plus a short-lived AES-256-GCM `otpCiphertext` wiped upon verification or expiry) with `otpExpiresAt` and `otpAttempts` (max 5 before lockout). Plaintext OTP is **never** stored in MongoDB and **never** returned on public `/track/:trackingToken`.

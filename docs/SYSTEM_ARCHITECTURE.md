@@ -3,9 +3,9 @@
 ## 1. Architectural Principles
 
 1. **Modular Monolith Backend + Shared Contract Package:** Single deployable Express + Socket.IO + BullMQ runtime (`apps/api`) backed by strict TypeScript contracts in `packages/shared`, ensuring zero drift between frontend validation, backend DTOs, RBAC rules, and state machines.
-2. **100% Free & Swappable Adapter Layer:** All external infrastructure (Maps/Routing, Geocoding, Payments, Object Storage, Email) sits behind TypeScript interfaces in `apps/api/src/adapters/`.
+2. **100% Free & Swappable Adapter Layer:** All external infrastructure (Maps/Routing, Geocoding, Payments, Object Storage, Email) sits behind TypeScript interfaces in `apps/api/src/core/adapters/`.
 3. **Backend-First Truth & Strict Tenant Isolation:** No client-trusted tenant identifiers; every repository query enforces `organizationId` (and `hubId` when hub-scoped).
-4. **Eventual Consistency via Transactional Outbox (₹0 Redis-Free Default):** State mutations commit atomically inside MongoDB Replica Set (`rs0` / Atlas M0) transactions alongside `outboxEvents`. By default (`REDIS_ENABLED=false`), DispatchOS runs on a single instance using in-memory `CacheStore`/`InProcessLock` (`apps/api/src/adapters/infra/`) plus MongoDB-backed polling jobs (starting in Phase 5); Redis + BullMQ + `@socket.io/redis-adapter` remain cleanly optional for future multi-instance scaling.
+4. **Eventual Consistency via Transactional Outbox (₹0 Redis-Free Default):** State mutations commit atomically inside MongoDB Replica Set (`rs0` / Atlas M0) transactions alongside `outboxEvents`. By default (`REDIS_ENABLED=false`), DispatchOS runs on a single instance using in-memory `CacheStore`/`InProcessLock` (`apps/api/src/core/adapters/infra/`) plus MongoDB-backed polling jobs (starting in Phase 5); Redis + BullMQ + `@socket.io/redis-adapter` remain cleanly optional for future multi-instance scaling.
 
 ---
 
@@ -14,30 +14,25 @@
 ```text
 dispatchos/
 ├── apps/
-│   ├── api/                     # Node.js + Express + Socket.IO + BullMQ + Mongoose
+│   ├── api/                     # Node.js + Express + Socket.IO + Mongoose (Modular Monolith)
 │   │   ├── src/
-│   │   │   ├── config/          # Zod env schema, MongoDB, Redis, Pino logger, OpenAPI
-│   │   │   ├── adapters/        # PaymentGateway, RoutingAdapter, GeocodingAdapter, StorageService, EmailService
-│   │   │   ├── middleware/      # auth, rbac, tenantContext, planLimit, validate, errorHandler, rateLimiter
-│   │   │   ├── modules/         # auth, platform, organizations, billing, hubs, zones, drivers, deliveries, dispatch, tracking, pod, notifications, analytics
-│   │   │   ├── jobs/            # BullMQ queues & workers
-│   │   │   ├── sockets/         # Socket.IO auth handshake, rooms, emitters
+│   │   │   ├── core/            # config/, db/ (shared models, mappers, repo composer), middleware/, realtime/, adapters/, routes/, utils/, types/
+│   │   │   ├── modules/         # Self-contained domains: auth, organizations, platform, fleet, deliveries, dispatch, tracking (billing/notifications/pod upcoming)
+│   │   │   ├── scripts/         # seedDemo.ts
 │   │   │   ├── app.ts
 │   │   │   └── server.ts
-│   │   └── tests/               # unit, integration, tenant-isolation, concurrency, sockets
-│   └── web/                     # React + Vite + TypeScript + Redux Toolkit + RTK Query + Tailwind
+│   │   └── tests/               # unit, integration, tenant-isolation, concurrency, sockets, helpers/ (modular test repos)
+│   └── web/                     # React + Vite + TypeScript + Redux Toolkit + RTK Query + Tailwind (4 Portals in 1 SPA)
 │       └── src/
-│           ├── app/             # store, baseApi, router
-│           ├── components/      # UI primitives, DataTable, LeafletMap, Charts, Skeletons
-│           ├── features/        # auth, admin, business, hubs, dispatch, driver, customer, tracking, billing, analytics
-│           ├── layouts/         # AdminLayout, BusinessLayout, DriverMobileLayout, PublicTrackingLayout
-│           └── lib/             # socket client, gps simulator, formatters
+│           ├── app/             # env, store, router, providers, hooks
+│           ├── shared/          # api/, components/, hooks/ (useSocket), notifications/, theme/, types/, utils/, pages/ (Home, 404)
+│           └── features/        # auth/, ops/ (overview, settings, team, integrations, deliveries/, dispatch/, fleet/), driver/, customer/ (tracking/), admin/
 ├── packages/
-│   └── shared/                  # Shared TS types, Zod DTOs, RBAC matrix, state machines, error codes
+│   └── shared/                  # Shared TS types/, Zod *.schema.ts, RBAC matrix, state machines, geo math, error codes
 ├── docker/
 │   └── mongo-init.js            # Single-node replica set (rs0) bootstrap
 ├── docs/                        # PRD, Architecture, DB, API, Security, Roadmap, Checklist
-├── docker-compose.yml           # mongo (rs0), redis, minio, mailpit
+├── docker-compose.yml           # mongo (rs0), minio, mailpit, optional redis profile
 ├── package.json
 ├── pnpm-workspace.yaml
 └── tsconfig.base.json
@@ -88,7 +83,7 @@ flowchart TB
 
 ---
 
-## 4. Zero-Cost Adapter Interfaces (`apps/api/src/adapters/`)
+## 4. Zero-Cost Adapter Interfaces (`apps/api/src/core/adapters/`)
 
 | Adapter Interface | Default Free Implementation | Optional Production Swap | Fallback / Resilience |
 | :--- | :--- | :--- | :--- |
@@ -154,7 +149,7 @@ sequenceDiagram
 - `apps/web` stores the short-lived Access JWT strictly **in memory** inside Redux state (`authSlice`), never in `localStorage` or `sessionStorage`.
 - The rotating Refresh Token lives in an `HttpOnly`, `SameSite=Lax` cookie scoped to `Path=/api/v1/auth`.
 - RTK Query `baseApi` wraps `fetchBaseQuery` with a **single-flight refresh mutex** so concurrent `401` responses trigger only one `POST /api/v1/auth/refresh` call and share the refreshed token without triggering false token-reuse revocation.
-- Phase 2 implemented modules: `apps/api/src/modules/{auth,organizations,platform}`, `apps/api/src/models/{User,RefreshToken,PasswordResetToken,Organization,Subscription,Membership,AuditLog}.model.ts`, `apps/api/src/adapters/email/emailService.ts`, and `apps/web/src/features/{auth,business,platform}`.
+- Phase 2 implemented modules: `apps/api/src/modules/{auth,organizations,platform}` (owning their domain models), `apps/api/src/core/db/models/{AuditLog,IdempotencyKey,OutboxEvent}.model.ts`, `apps/api/src/core/adapters/email/emailService.ts`, and `apps/web/src/features/{auth,ops,admin}`.
 
 ---
 

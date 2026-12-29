@@ -7,32 +7,32 @@ import { ERROR_CODES, PERMISSIONS } from '@dispatchos/shared';
 import {
   createEmailService,
   type EmailService,
-} from './adapters/email/emailService.js';
+} from './core/adapters/email/emailService.js';
 import {
   NominatimGeocodingAdapter,
   type GeocodingAdapter,
-} from './adapters/geocoding/geocodingAdapter.js';
+} from './core/adapters/geocoding/geocodingAdapter.js';
 import {
   InMemoryCacheStore,
   InProcessLock,
   type CacheStore,
   type DistributedLock,
-} from './adapters/infra/index.js';
+} from './core/adapters/infra/index.js';
 import {
   OsrmRoutingAdapter,
   type RoutingAdapter,
-} from './adapters/routing/routingAdapter.js';
-import { pingMongo } from './config/database.js';
-import type { AppEnv } from './config/env.js';
-import { createHttpLogger } from './config/logger.js';
-import { pingRedis } from './config/redis.js';
-import { createAuthMiddleware } from './middleware/auth.js';
+} from './core/adapters/routing/routingAdapter.js';
+import { pingMongo } from './core/config/database.js';
+import type { AppEnv } from './core/config/env.js';
+import { createHttpLogger } from './core/config/logger.js';
+import { pingRedis } from './core/config/redis.js';
+import { createAuthMiddleware } from './core/middleware/auth.js';
 import {
   createErrorHandler,
   notFoundHandler,
-} from './middleware/errorHandler.js';
-import { createAuthRateLimiter } from './middleware/rateLimiter.js';
-import { requestIdMiddleware } from './middleware/requestId.js';
+} from './core/middleware/errorHandler.js';
+import { createAuthRateLimiter } from './core/middleware/rateLimiter.js';
+import { requestIdMiddleware } from './core/middleware/requestId.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import {
@@ -46,6 +46,15 @@ import { DeliveryService } from './modules/deliveries/delivery.service.js';
 import { createDispatchRouter } from './modules/dispatch/dispatch.routes.js';
 import { DispatchService } from './modules/dispatch/dispatch.service.js';
 import {
+  createPublicTrackingRouteEndpoint,
+  createTrackingRouter,
+} from './modules/tracking/tracking.routes.js';
+import { TrackingService } from './modules/tracking/tracking.service.js';
+import {
+  NoopRealtimeEmitter,
+  type RealtimeEmitter,
+} from './core/realtime/socketGateway.js';
+import {
   createDriversRouter,
   createHubsRouter,
   createVehiclesRouter,
@@ -56,12 +65,12 @@ import { createOrganizationRouter } from './modules/organizations/organization.r
 import { OrganizationService } from './modules/organizations/organization.service.js';
 import { createPlatformRouter } from './modules/platform/platform.routes.js';
 import { PlatformService } from './modules/platform/platform.service.js';
-import type { Phase2Repositories } from './repositories/types.js';
+import type { Phase2Repositories } from './core/db/repositories/types.js';
 import {
   createHealthRouter,
   type ReadinessChecks,
-} from './routes/health.routes.js';
-import { AppError } from './utils/AppError.js';
+} from './core/routes/health.routes.js';
+import { AppError } from './core/utils/AppError.js';
 
 export interface CreateAppOptions {
   env: AppEnv;
@@ -73,6 +82,12 @@ export interface CreateAppOptions {
   distributedLock?: DistributedLock;
   routingAdapter?: RoutingAdapter;
   geocodingAdapter?: GeocodingAdapter;
+  realtime?: RealtimeEmitter;
+  onServicesReady?: (services: {
+    trackingService: TrackingService;
+    dispatchService: DispatchService;
+    deliveryService: DeliveryService;
+  }) => void;
   configureTestRoutes?: (app: Express) => void;
 }
 
@@ -147,9 +162,11 @@ export function createApp(options: CreateAppOptions): Express {
     const platformService = new PlatformService(options.repos);
     const cacheStore = options.cacheStore ?? new InMemoryCacheStore();
     const distributedLock = options.distributedLock ?? new InProcessLock();
+    const realtime = options.realtime ?? new NoopRealtimeEmitter();
     const dispatchService = new DispatchService({
       repos: options.repos,
       lock: distributedLock,
+      realtime,
     });
     const routingAdapter =
       options.routingAdapter ??
@@ -165,6 +182,19 @@ export function createApp(options: CreateAppOptions): Express {
       env,
       repos: options.repos,
       routing: routingAdapter,
+      realtime,
+    });
+    const trackingService = new TrackingService({
+      repos: options.repos,
+      cache: cacheStore,
+      routing: routingAdapter,
+      realtime,
+      logger,
+    });
+    options.onServicesReady?.({
+      trackingService,
+      dispatchService,
+      deliveryService,
     });
     const fleetService = new FleetService({
       env,
@@ -228,7 +258,17 @@ export function createApp(options: CreateAppOptions): Express {
         requirePermission: authMiddleware.requirePermission,
       })
     );
+    app.use('/api/v1/track', createPublicTrackingRouteEndpoint(trackingService));
     app.use('/api/v1/track', createPublicTrackingRouter(deliveryService));
+    app.use(
+      '/api/v1/tracking',
+      createTrackingRouter({
+        trackingService,
+        requireAuth: authMiddleware.requireAuth,
+        tenantContext: authMiddleware.tenantContext,
+        requirePermission: authMiddleware.requirePermission,
+      })
+    );
     app.use('/api/v1/integrations', createIntegrationsRouter(deliveryService));
     app.use(
       '/api/v1/dispatch',

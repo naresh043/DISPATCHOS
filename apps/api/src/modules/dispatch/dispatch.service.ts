@@ -12,21 +12,25 @@ import {
   type DriverDto,
   type ManualAssignInput,
 } from '@dispatchos/shared';
-import type { DistributedLock } from '../../adapters/infra/index.js';
+import type { DistributedLock } from '../../core/adapters/infra/index.js';
+import {
+  NoopRealtimeEmitter,
+  type RealtimeEmitter,
+} from '../../core/realtime/socketGateway.js';
 import {
   toAssignmentDto,
   toDeliveryDto,
   toDriverDto,
-} from '../../repositories/mappers.js';
+} from '../../core/db/mappers.js';
 import type {
   DeliveryAssignmentRecord,
   DeliveryRecord,
   Phase2Repositories,
   UserRecord,
   VehicleRecord,
-} from '../../repositories/types.js';
-import type { TenantContext } from '../../types/express.js';
-import { AppError } from '../../utils/AppError.js';
+} from '../../core/db/repositories/types.js';
+import type { TenantContext } from '../../core/types/express.js';
+import { AppError } from '../../core/utils/AppError.js';
 import type { RequestMeta } from '../auth/auth.service.js';
 import { rankDispatchCandidates } from './scoringEngine.js';
 
@@ -68,10 +72,16 @@ function isDuplicateKeyError(err: unknown): boolean {
 export class DispatchService {
   private readonly repos: Phase2Repositories;
   private readonly lock: DistributedLock;
+  private readonly realtime: RealtimeEmitter;
 
-  constructor(options: { repos: Phase2Repositories; lock: DistributedLock }) {
+  constructor(options: {
+    repos: Phase2Repositories;
+    lock: DistributedLock;
+    realtime?: RealtimeEmitter;
+  }) {
     this.repos = options.repos;
     this.lock = options.lock;
+    this.realtime = options.realtime ?? new NoopRealtimeEmitter();
   }
 
   private async loadFleetContext(organizationId: string, allowedHubIds?: string[]) {
@@ -465,6 +475,16 @@ export class DispatchService {
           return created;
         });
 
+        this.realtime.emitDispatchOffer({
+          organizationId: params.organizationId,
+          hubId: delivery.hubId,
+          driverId: assignment.driverId,
+          assignmentId: assignment.id,
+          deliveryId: delivery.id,
+          attemptNumber: assignment.attemptNumber,
+          expiresAt: assignment.expiresAt.toISOString(),
+        });
+
         return toAssignmentDto(assignment);
       } catch (err) {
         if (isDuplicateKeyError(err)) {
@@ -727,6 +747,25 @@ export class DispatchService {
       });
     }
 
+    this.realtime.emitDispatchResolved({
+      event: 'dispatch:accepted',
+      organizationId: tenant.organizationId,
+      hubId: lockResult.value.delivery.hubId,
+      deliveryId: lockResult.value.delivery.id,
+      driverId: lockResult.value.assignment.driverId,
+      assignmentId: lockResult.value.assignment.id,
+    });
+    this.realtime.emitDeliveryStatusUpdated({
+      organizationId: tenant.organizationId,
+      hubId: lockResult.value.delivery.hubId,
+      deliveryId: lockResult.value.delivery.id,
+      trackingToken: lockResult.value.delivery.trackingToken,
+      from: DELIVERY_STATUSES.QUEUED,
+      to: DELIVERY_STATUSES.ASSIGNED,
+      assignedDriverId: lockResult.value.delivery.assignedDriverId,
+      timestamp: new Date().toISOString(),
+    });
+
     return lockResult.value;
   }
 
@@ -773,7 +812,7 @@ export class DispatchService {
       });
     }
 
-    return this.repos.runInTransaction(async (session) => {
+    const acceptedResult = await this.repos.runInTransaction(async (session) => {
       const accepted = await this.repos.assignments.transitionStatus({
         organizationId: tenant.organizationId,
         assignmentId: assignment.id,
@@ -865,6 +904,27 @@ export class DispatchService {
         delivery: toDeliveryDto(updatedDelivery),
       };
     });
+
+    this.realtime.emitDispatchResolved({
+      event: 'dispatch:accepted',
+      organizationId: tenant.organizationId,
+      hubId: acceptedResult.delivery.hubId,
+      deliveryId: acceptedResult.delivery.id,
+      driverId: driver.id,
+      assignmentId: acceptedResult.assignment.id,
+    });
+    this.realtime.emitDeliveryStatusUpdated({
+      organizationId: tenant.organizationId,
+      hubId: acceptedResult.delivery.hubId,
+      deliveryId: acceptedResult.delivery.id,
+      trackingToken: acceptedResult.delivery.trackingToken,
+      from: DELIVERY_STATUSES.QUEUED,
+      to: DELIVERY_STATUSES.ASSIGNED,
+      assignedDriverId: acceptedResult.delivery.assignedDriverId,
+      timestamp: now.toISOString(),
+    });
+
+    return acceptedResult;
   }
 
   public async rejectOffer(
@@ -906,7 +966,7 @@ export class DispatchService {
     }
 
     const now = new Date();
-    const rejected = await this.repos.runInTransaction(async (session) => {
+    const result = await this.repos.runInTransaction(async (session) => {
       const updated = await this.repos.assignments.transitionStatus({
         organizationId: tenant.organizationId,
         assignmentId: assignment.id,
@@ -947,6 +1007,17 @@ export class DispatchService {
       );
 
       return updated;
+    });
+    const rejected = result;
+
+    this.realtime.emitDispatchResolved({
+      event: 'dispatch:rejected',
+      organizationId: tenant.organizationId,
+      hubId: driver.hubId,
+      deliveryId: rejected.deliveryId,
+      driverId: driver.id,
+      assignmentId: rejected.id,
+      reason: rejectionReason,
     });
 
     // Cascade cleanly to next best candidate (non-fatal if no drivers remain / max attempts hit)
@@ -1012,6 +1083,14 @@ export class DispatchService {
     });
 
     if (!expired) return false;
+
+    this.realtime.emitDispatchResolved({
+      event: 'dispatch:offer-expired',
+      organizationId: expired.organizationId,
+      deliveryId: expired.deliveryId,
+      driverId: expired.driverId,
+      assignmentId: expired.id,
+    });
 
     try {
       await this.autoAssignByOrg({

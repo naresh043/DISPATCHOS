@@ -6,15 +6,15 @@ import {
   resetPasswordSchema,
   switchOrgSchema,
 } from '@dispatchos/shared';
-import type { AppEnv } from '../../config/env.js';
-import { createCsrfProtection } from '../../middleware/csrf.js';
-import { validateBody } from '../../middleware/validate.js';
+import type { AppEnv } from '../../core/config/env.js';
+import { createCsrfProtection } from '../../core/middleware/csrf.js';
+import { validateBody } from '../../core/middleware/validate.js';
 import {
   REFRESH_COOKIE_NAME,
   clearRefreshCookie,
   setRefreshCookie,
-} from '../../utils/cookies.js';
-import { sendSuccess } from '../../utils/response.js';
+} from '../../core/utils/cookies.js';
+import { sendSuccess } from '../../core/utils/response.js';
 import type { AuthService, RequestMeta } from './auth.service.js';
 
 function getRequestMeta(req: Request): RequestMeta {

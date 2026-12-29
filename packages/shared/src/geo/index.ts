@@ -101,3 +101,50 @@ export function closePolygonRing(
   }
   return [...vertices, [first[0], first[1]]];
 }
+
+/**
+ * Calculates initial compass bearing in degrees [0, 360) from point a to point b ([lng, lat]).
+ */
+export function computeBearingDegrees(
+  from: [number, number],
+  to: [number, number]
+): number {
+  const [lng1, lat1] = from;
+  const [lng2, lat2] = to;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const toDeg = (rad: number) => (rad * 180) / Math.PI;
+  const dLng = toRad(lng2 - lng1);
+  const y = Math.sin(dLng) * Math.cos(toRad(lat2));
+  const x =
+    Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+    Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLng);
+  if (y === 0 && x === 0) return 0;
+  return Number((((toDeg(Math.atan2(y, x)) % 360) + 360) % 360).toFixed(1));
+}
+
+/**
+ * Generates a gentle curved fallback route polyline ([lng, lat][]) when OSRM is unavailable.
+ */
+export function interpolateRoutePolyline(
+  from: [number, number],
+  to: [number, number],
+  segments = 18
+): [number, number][] {
+  const [lng1, lat1] = from;
+  const [lng2, lat2] = to;
+  const dLng = lng2 - lng1;
+  const dLat = lat2 - lat1;
+  // Subtle perpendicular offset so urban fallback route looks realistic instead of a laser ruler
+  const perpLng = -dLat * 0.08;
+  const perpLat = dLng * 0.08;
+  const points: [number, number][] = [];
+  for (let i = 0; i <= segments; i += 1) {
+    const t = i / segments;
+    const arc = Math.sin(Math.PI * t);
+    points.push([
+      Number((lng1 + dLng * t + perpLng * arc).toFixed(6)),
+      Number((lat1 + dLat * t + perpLat * arc).toFixed(6)),
+    ]);
+  }
+  return points;
+}

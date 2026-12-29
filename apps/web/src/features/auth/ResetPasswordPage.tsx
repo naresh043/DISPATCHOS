@@ -3,8 +3,8 @@ import { resetPasswordSchema, type ResetPasswordInput } from '@dispatchos/shared
 import { KeyRound, Lock } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Alert } from '@/components/feedback/Alert';
-import { Button, buttonVariants } from '@/components/ui/Button';
+import { Alert } from '@/shared/components/feedback/Alert';
+import { Button, buttonVariants } from '@/shared/components/ui/Button';
 import {
   Card,
   CardContent,
@@ -12,12 +12,12 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/ui/Card';
-import { Input } from '@/components/ui/Input';
-import { Label } from '@/components/ui/Label';
+} from '@/shared/components/ui/Card';
+import { Input } from '@/shared/components/ui/Input';
+import { Label } from '@/shared/components/ui/Label';
 import { AuthLayout } from '@/features/auth/AuthLayout';
-import { useResetPasswordMutation } from '@/services/api/authApi';
-import { normalizeApiError } from '@/services/api/baseApi';
+import { useResetPasswordMutation } from '@/shared/api/authApi';
+import { normalizeApiError } from '@/shared/api/baseApi';
 
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();

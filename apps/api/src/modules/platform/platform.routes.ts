@@ -8,8 +8,8 @@ import {
   type GlobalRole,
   type Permission,
 } from '@dispatchos/shared';
-import { validateBody, validateQuery } from '../../middleware/validate.js';
-import { sendSuccess } from '../../utils/response.js';
+import { validateBody, validateQuery } from '../../core/middleware/validate.js';
+import { sendSuccess } from '../../core/utils/response.js';
 import type { RequestMeta } from '../auth/auth.service.js';
 import type { PlatformService } from './platform.service.js';
 

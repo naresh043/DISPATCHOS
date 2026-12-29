@@ -5,19 +5,19 @@ import {
 } from '@dispatchos/shared';
 import { useForm } from 'react-hook-form';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Alert } from '@/components/feedback/Alert';
-import { Button, buttonVariants } from '@/components/ui/Button';
+import { Alert } from '@/shared/components/feedback/Alert';
+import { Button, buttonVariants } from '@/shared/components/ui/Button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/Card';
-import { Input } from '@/components/ui/Input';
-import { Label } from '@/components/ui/Label';
-import { normalizeApiError } from '@/services/api/baseApi';
-import { useAcceptInvitationMutation } from '@/services/api/organizationApi';
+} from '@/shared/components/ui/Card';
+import { Input } from '@/shared/components/ui/Input';
+import { Label } from '@/shared/components/ui/Label';
+import { normalizeApiError } from '@/shared/api/baseApi';
+import { useAcceptInvitationMutation } from '@/shared/api/organizationApi';
 
 export function AcceptInvitationPage() {
   const [searchParams] = useSearchParams();

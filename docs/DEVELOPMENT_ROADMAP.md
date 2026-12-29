@@ -16,7 +16,7 @@
 
 ## 0. Current Baseline & ₹0 Redis-Free Mode
 - **Default Runtime (`REDIS_ENABLED=false`):** Runs on **MongoDB Atlas M0** (or local `rs0`) + a single Render/Node API instance + Vercel/Netlify static SPA — literally ₹0 with no Redis hosting required.
-- **Adapter Seams (`apps/api/src/adapters/infra/`):** `CacheStore` (`InMemoryCacheStore`), `DistributedLock` (`InProcessLock` backed by MongoDB transactions & partial unique indexes), and `JobScheduler` (MongoDB polling worker arriving in Phase 5, swappable for BullMQ/Redis when `REDIS_ENABLED=true`).
+- **Adapter Seams (`apps/api/src/core/adapters/infra/`):** `CacheStore` (`InMemoryCacheStore`), `DistributedLock` (`InProcessLock` backed by MongoDB transactions & partial unique indexes), and `JobScheduler` (MongoDB polling worker arriving in Phase 5, swappable for BullMQ/Redis when `REDIS_ENABLED=true`).
 
 ## Phase 0 — Workspace Audit & Architecture Docs (Complete)
 - Inspect workspace and local toolchain (`node`, `pnpm`, `docker`).
@@ -61,11 +61,14 @@
 - Built responsive 3-pane split-screen **Live Dispatch Console** (`/app/dispatch` with mobile Queue/Map/Drivers tabs, live Leaflet coverage map, 45s countdown bars, score breakdown chips, and manual override dialog) and upgraded `/driver` with polling **Incoming Offer Inbox** (Accept/Reject modal) and active delivery step buttons.
 - **Mandatory Test Gate:** Passed 19/19 test files (65/65 tests), including parallel 5-request `auto-assign` concurrency test (exactly 1 winner, 4 `409 CONFLICT_DISPATCH_LOCKED`), accept/reject cascade, timeout escalation, manual reassignment, cross-tenant IDOR, and `HUB_MANAGER` scope isolation.
 
-## Phase 6 — Live GPS Tracking & Socket.IO
-- Configure Socket.IO + `@socket.io/redis-adapter` with JWT / `trackingToken` handshake authorization and room guards.
-- Implement GPS ingestion (`POST /api/v1/tracking/location` + `driver:ping`) with staleness/teleportation validation, Redis geo cache (`driver:loc:{driverId}`), and throttled `locationHistory` writes.
-- Build live Leaflet fleet map in Dispatch Console, public `/track/:trackingToken` live tracking view (non-sensitive DTO only — **no OTP, no PII**), and Driver **Simulate Route Movement** toggle.
-- **Gate:** Socket.IO room authorization tests (unauthorized org/delivery joins rejected) + live GPS marker movement verified end-to-end.
+## Phase 6 — Live GPS Tracking & Socket.IO (Complete; Live DB `rs0` Test Pending)
+- Added `LocationHistory` model (`2dsphere`, `{ deliveryId, recordedAt }`, `{ organizationId, driverId, recordedAt }`, and **7-day MongoDB TTL** auto-cleanup for Atlas M0 safety).
+- Built zero-trust single-node `SocketGateway` (`apps/api/src/core/realtime/socketGateway.ts`) with JWT & `trackingToken` handshake verification, guarded room joins (`org:*`, `hub:*`, `driver:*`, `delivery:*`, `tracking:*`), and `DELIVERY_PARTNER`-only `driver:ping`.
+- Built `TrackingService` with GPS staleness (> 2 min) & future clock-skew (> 30s) rejection, teleportation detection (> 180 km/h implied speed), 10m live `CacheStore` caching (`driver:loc:{driverId}`), live ETA estimation, and 15s/50m throttled `locationHistory` persistence.
+- Extended `OsrmRoutingAdapter` with `getRoutePolyline` (cached GeoJSON road route + curved `interpolateRoutePolyline` fallback) and exposed `POST /tracking/location`, `GET /tracking/deliveries/:deliveryId`, and zero-PII `GET /track/:trackingToken/route`.
+- Upgraded `LeafletMap` with persistent smooth marker gliding, rotated directional live driver icons with pulsing radar halo, `P`/`D`/`H` branded markers, route/trail polylines, and `fitBoundsKey`.
+- Upgraded `PublicTrackingPage` (live Socket.IO HUD, ETA card, progress stepper, speed badge, copy link, Fit Route), `DispatchConsolePage` (instant live gliding markers + `Live WS` pill + auto-refresh), and `DriverPortalPage` (browser Device GPS + zero-hardware **Simulate Route Movement** demo toggle).
+- **Gate:** Verified via 21/21 test files (**70/70 tests**), including real-TCP Socket.IO room authorization, zero-PII sanitization, cross-tenant leak isolation, GPS validation/throttling, typecheck, lint, and production build.
 
 ## Phase 7 — Delivery Execution & Proof of Delivery (POD)
 - Implement `deliveryProofs` with hashed 6-digit OTP (`sha256(otp + salt)` + AES-256-GCM `otpCiphertext` wiped on verify/expiry), 5-attempt lockout, authenticated customer retrieval (`GET /api/v1/deliveries/:id/otp`), verified email delivery, and audited dispatcher override.

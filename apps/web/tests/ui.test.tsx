@@ -3,17 +3,17 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useAppDispatch } from '@/app/hooks';
-import { Alert } from '@/components/feedback/Alert';
-import { Skeleton } from '@/components/feedback/Skeleton';
-import { Spinner } from '@/components/feedback/Spinner';
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
-import { Dialog } from '@/components/ui/Dialog';
-import { Dropdown } from '@/components/ui/Dropdown';
-import { Input } from '@/components/ui/Input';
-import { Label } from '@/components/ui/Label';
-import { pushToast } from '@/features/notifications/toastSlice';
+import { Alert } from '@/shared/components/feedback/Alert';
+import { Skeleton } from '@/shared/components/feedback/Skeleton';
+import { Spinner } from '@/shared/components/feedback/Spinner';
+import { Badge } from '@/shared/components/ui/Badge';
+import { Button } from '@/shared/components/ui/Button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/Card';
+import { Dialog } from '@/shared/components/ui/Dialog';
+import { Dropdown } from '@/shared/components/ui/Dropdown';
+import { Input } from '@/shared/components/ui/Input';
+import { Label } from '@/shared/components/ui/Label';
+import { pushToast } from '@/shared/notifications/toastSlice';
 import { renderWithProviders } from './test-utils';
 
 function DialogHarness() {

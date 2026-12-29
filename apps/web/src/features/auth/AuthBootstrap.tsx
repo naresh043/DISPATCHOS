@@ -1,6 +1,6 @@
 import { useEffect, useRef, type PropsWithChildren } from 'react';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { useRefreshMutation } from '@/services/api/authApi';
+import { useRefreshMutation } from '@/shared/api/authApi';
 import { setAuthInitialized } from './authSlice';
 
 /**

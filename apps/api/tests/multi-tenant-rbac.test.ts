@@ -2,9 +2,9 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { ERROR_CODES, GLOBAL_ROLES, MEMBERSHIP_STATUSES, TENANT_ROLES } from '@dispatchos/shared';
 import { createApp } from '../src/app.js';
-import { parseEnv } from '../src/config/env.js';
-import { createLogger } from '../src/config/logger.js';
-import { hashPassword } from '../src/utils/crypto.js';
+import { parseEnv } from '../src/core/config/env.js';
+import { createLogger } from '../src/core/config/logger.js';
+import { hashPassword } from '../src/core/utils/crypto.js';
 import { TestEmailService, createTestRepositories } from './helpers/testRepositories.js';
 
 function createEnv() {

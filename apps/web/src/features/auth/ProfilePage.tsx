@@ -1,24 +1,24 @@
 import { LogOut, ShieldCheck, UserCircle2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
-import { Alert } from '@/components/feedback/Alert';
-import { PageHeader } from '@/components/layout/PageHeader';
-import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { Alert } from '@/shared/components/feedback/Alert';
+import { PageHeader } from '@/shared/components/layout/PageHeader';
+import { Badge } from '@/shared/components/ui/Badge';
+import { Button } from '@/shared/components/ui/Button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/Card';
-import { pushToast } from '@/features/notifications/toastSlice';
+} from '@/shared/components/ui/Card';
+import { pushToast } from '@/shared/notifications/toastSlice';
 import {
   useLogoutAllMutation,
   useLogoutMutation,
   useSwitchOrgMutation,
-} from '@/services/api/authApi';
-import { normalizeApiError } from '@/services/api/baseApi';
+} from '@/shared/api/authApi';
+import { normalizeApiError } from '@/shared/api/baseApi';
 
 export function ProfilePage() {
   const navigate = useNavigate();

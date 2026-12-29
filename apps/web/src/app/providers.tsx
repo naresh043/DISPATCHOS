@@ -1,10 +1,10 @@
 import type { PropsWithChildren } from 'react';
 import { Provider } from 'react-redux';
-import { ErrorBoundary } from '@/components/feedback/ErrorBoundary';
-import { ToastViewport } from '@/components/feedback/ToastViewport';
+import { ErrorBoundary } from '@/shared/components/feedback/ErrorBoundary';
+import { ToastViewport } from '@/shared/components/feedback/ToastViewport';
 import { AuthBootstrap } from '@/features/auth/AuthBootstrap';
 import { store as defaultStore, type AppStore } from './store';
-import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { ThemeProvider } from '@/shared/theme/ThemeProvider';
 
 export interface AppProvidersProps extends PropsWithChildren {
   store?: AppStore;

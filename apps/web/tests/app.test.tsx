@@ -5,9 +5,9 @@ import { ERROR_CODES } from '@dispatchos/shared';
 import App from '@/App';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { createAppStore } from '@/app/store';
-import { parseWebEnv } from '@/config/env';
-import { pushToast } from '@/features/notifications/toastSlice';
-import { normalizeApiError, unwrapApiResponse } from '@/services/api/baseApi';
+import { parseWebEnv } from '@/app/env';
+import { pushToast } from '@/shared/notifications/toastSlice';
+import { normalizeApiError, unwrapApiResponse } from '@/shared/api/baseApi';
 import { renderAppRoute, renderWithProviders } from './test-utils';
 
 function ReduxHooksProbe() {

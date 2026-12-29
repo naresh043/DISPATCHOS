@@ -10,7 +10,7 @@ import { createAppStore } from '@/app/store';
 import { setCredentials } from '@/features/auth/authSlice';
 import { renderAppRoute } from './test-utils';
 
-vi.mock('@/components/maps/LeafletMap', () => ({
+vi.mock('@/shared/components/maps/LeafletMap', () => ({
   LeafletMap: ({ ariaLabel }: { ariaLabel?: string }) => (
     <div data-testid="mock-leaflet-map" aria-label={ariaLabel ?? 'map'} />
   ),
@@ -146,8 +146,33 @@ describe('Phase 4 — Deliveries, Integrations & Public Tracking UI', () => {
   });
 
   it('renders public /track/:token without login and shows zero-PII notice', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
-      new Response(
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof Request
+            ? input.url
+            : String(input);
+      if (url.includes('/route')) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            message: 'OK',
+            data: {
+              routePolyline: [
+                [77.6408, 12.9784],
+                [77.6245, 12.9352],
+              ],
+              routeSource: 'interpolated-fallback',
+              latestLocation: null,
+              trail: [],
+            },
+            meta: { requestId: 'r-route' },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(
         JSON.stringify({
           success: true,
           message: 'OK',
@@ -177,11 +202,11 @@ describe('Phase 4 — Deliveries, Integrations & Public Tracking UI', () => {
           meta: { requestId: 'r3' },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
-      )
-    );
+      );
+    });
 
     renderAppRoute(['/track/public_token_1234567890']);
-    expect(await screen.findByText(/MetroRush · Live Tracking/i)).toBeInTheDocument();
+    expect(await screen.findByText('MetroRush')).toBeInTheDocument();
     expect(screen.getByText(/Zero-PII public view/i)).toBeInTheDocument();
     expect(screen.getByText('Rohan')).toBeInTheDocument();
   });

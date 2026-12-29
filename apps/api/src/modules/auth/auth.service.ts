@@ -15,28 +15,28 @@ import {
   TENANT_ROLES,
   resolveEffectivePermissions,
 } from '@dispatchos/shared';
-import type { EmailService } from '../../adapters/email/emailService.js';
-import type { AppEnv } from '../../config/env.js';
+import type { EmailService } from '../../core/adapters/email/emailService.js';
+import type { AppEnv } from '../../core/config/env.js';
 import {
   slugifyOrganizationName,
   splitFullName,
   toOrganizationSummaryDto,
   toUserDto,
-} from '../../repositories/mappers.js';
+} from '../../core/db/mappers.js';
 import type {
   MembershipRecord,
   Phase2Repositories,
   UserRecord,
-} from '../../repositories/types.js';
-import { AppError } from '../../utils/AppError.js';
+} from '../../core/db/repositories/types.js';
+import { AppError } from '../../core/utils/AppError.js';
 import {
   generateOpaqueToken,
   hashPassword,
   parseDurationToMs,
   sha256Hex,
   verifyPassword,
-} from '../../utils/crypto.js';
-import { signAccessToken } from '../../utils/jwt.js';
+} from '../../core/utils/crypto.js';
+import { signAccessToken } from '../../core/utils/jwt.js';
 
 export interface RequestMeta {
   ipAddress: string;

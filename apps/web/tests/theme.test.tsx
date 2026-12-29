@@ -1,11 +1,11 @@
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { ThemeToggle } from '@/features/theme/ThemeToggle';
+import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import {
   THEME_STORAGE_KEY,
   readStoredThemePreference,
-} from '@/features/theme/themeSlice';
+} from '@/shared/theme/themeSlice';
 import { renderWithProviders } from './test-utils';
 
 function mockMatchMedia(initialMatches: boolean) {

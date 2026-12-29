@@ -11,7 +11,7 @@ import { createAppStore } from '@/app/store';
 import { setCredentials } from '@/features/auth/authSlice';
 import { renderAppRoute } from './test-utils';
 
-vi.mock('@/components/maps/LeafletMap', () => ({
+vi.mock('@/shared/components/maps/LeafletMap', () => ({
   LeafletMap: ({ ariaLabel }: { ariaLabel?: string }) => (
     <div data-testid="mock-leaflet-map" aria-label={ariaLabel ?? 'map'} />
   ),
