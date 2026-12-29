@@ -1,0 +1,58 @@
+# Render Blueprint for DispatchOS Backend (@dispatchos/api)
+# Frontend (@dispatchos/web) is deployed on Netlify.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: dispatchos-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter @dispatchos/shared build && pnpm --filter @dispatchos/api build
+    startCommand: node apps/api/dist/server.js
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: REDIS_ENABLED
+        value: "false"
+      - key: JWT_ISSUER
+        value: dispatchos-api
+      - key: JWT_AUDIENCE
+        value: dispatchos-web
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: OTP_ENCRYPTION_KEY
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAME_SITE
+        value: none
+      - key: EMAIL_DRIVER
+        value: console
+      - key: EMAIL_FROM
+        value: no-reply@dispatchos.local
+      - key: STORAGE_DRIVER
+        value: local
+      - key: PAYMENT_GATEWAY
+        value: sandbox
+      - key: OSRM_BASE_URL
+        value: https://router.project-osrm.org
+      - key: NOMINATIM_BASE_URL
+        value: https://nominatim.openstreetmap.org
+      - key: NOMINATIM_USER_AGENT
+        value: DispatchOS/1.0 (dispatchos-prod)
+      # Fill these in securely inside the Render dashboard:
+      - key: MONGODB_URI
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: APP_WEB_URL
+        sync: false

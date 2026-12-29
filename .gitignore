@@ -28,3 +28,6 @@ test-results/
 Thumbs.db
 .vscode/
 *.swp
+
+# Netlify local link state
+.netlify/
