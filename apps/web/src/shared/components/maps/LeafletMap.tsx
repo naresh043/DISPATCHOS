@@ -163,7 +163,25 @@ export function LeafletMap({
     overlayGroupRef.current = overlayGroup;
     markerGroupRef.current = markerGroup;
 
+    // Recalculate tile layout whenever a hidden tab or responsive breakpoint reveals/resizes the map
+    const el = containerRef.current;
+    let resizeFrame: number | null = null;
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            if (el.offsetWidth === 0 || el.offsetHeight === 0) return;
+            if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
+            resizeFrame = requestAnimationFrame(() => {
+              map.invalidateSize({ animate: false });
+              resizeFrame = null;
+            });
+          })
+        : null;
+    resizeObserver?.observe(el);
+
     return () => {
+      if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
+      resizeObserver?.disconnect();
       map.remove();
       mapRef.current = null;
       overlayGroupRef.current = null;

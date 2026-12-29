@@ -66,7 +66,7 @@ const sampleSession: AuthSessionDto = {
 
 describe('Phase 2 — Frontend Auth, Guards, Profile & Single-Flight Refresh Mutex', () => {
   it('stores accessToken strictly in Redux memory (never localStorage/sessionStorage) on login', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       new Response(
         JSON.stringify({
           success: true,

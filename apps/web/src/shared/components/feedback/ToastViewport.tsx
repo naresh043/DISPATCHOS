@@ -26,7 +26,7 @@ function ToastRow({ item }: { item: ToastItem }) {
     <div
       role="status"
       className={cn(
-        'pointer-events-auto flex w-80 items-start gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 text-sm shadow-[var(--shadow-md)]',
+        'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 text-sm shadow-[var(--shadow-md)] sm:w-80',
         TOAST_VARIANT_ACCENT[item.variant]
       )}
     >
@@ -57,7 +57,7 @@ export function ToastViewport() {
     <div
       aria-live="polite"
       aria-label="Notifications"
-      className="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col gap-2"
+      className="pointer-events-none fixed inset-x-3 bottom-20 z-50 flex flex-col items-end gap-2 sm:inset-x-auto sm:right-5 sm:bottom-20 lg:bottom-5"
     >
       {toasts.map((item) => (
         <ToastRow key={item.id} item={item} />

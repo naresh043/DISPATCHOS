@@ -159,7 +159,7 @@ export const deliveryApi = baseApi.injectEndpoints({
         body,
       }),
       transformResponse: (res: ApiResponse<DeliveryDto>) => unwrapApiResponse(res),
-      invalidatesTags: ['Deliveries', 'CustomerOrders'],
+      invalidatesTags: ['Deliveries', 'CustomerOrders', 'DriverAssignments', 'DispatchQueue'],
     }),
 
     cancelDelivery: builder.mutation<
@@ -172,7 +172,7 @@ export const deliveryApi = baseApi.injectEndpoints({
         body,
       }),
       transformResponse: (res: ApiResponse<DeliveryDto>) => unwrapApiResponse(res),
-      invalidatesTags: ['Deliveries', 'CustomerOrders'],
+      invalidatesTags: ['Deliveries', 'CustomerOrders', 'DriverAssignments', 'DispatchQueue'],
     }),
 
     // Customer Portal

@@ -1,6 +1,7 @@
 import { Code2, Copy, KeyRound, Plus, ShieldAlert, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useAppDispatch } from '@/app/hooks';
+import { webEnv } from '@/app/env';
 import { Alert } from '@/shared/components/feedback/Alert';
 import { Skeleton } from '@/shared/components/feedback/Skeleton';
 import { PageHeader } from '@/shared/components/layout/PageHeader';
@@ -26,7 +27,16 @@ import {
   type CreateApiKeyResponseDto,
 } from '@/shared/api/deliveryApi';
 
-const SAMPLE_CURL = `curl -X POST http://localhost:4000/api/v1/integrations/deliveries \\
+function buildSampleCurl(): string {
+  const apiBase = webEnv.VITE_API_BASE_URL.replace(/\/+$/, '');
+  const fullBase =
+    apiBase.startsWith('http://') || apiBase.startsWith('https://')
+      ? apiBase
+      : typeof window !== 'undefined'
+        ? `${window.location.origin}${apiBase}`
+        : `http://localhost:4000${apiBase}`;
+
+  return `curl -X POST ${fullBase}/integrations/deliveries \\
   -H "Content-Type: application/json" \\
   -H "x-api-key: dsk_live_YOUR_KEY_HERE" \\
   -H "idempotency-key: merchant-order-1001" \\
@@ -47,9 +57,11 @@ const SAMPLE_CURL = `curl -X POST http://localhost:4000/api/v1/integrations/deli
     "package": { "description": "Parcel box", "weightKg": 1.2, "priority": "EXPRESS" },
     "paymentMethod": "PREPAID"
   }'`;
+}
 
 export function IntegrationsPage() {
   const dispatch = useAppDispatch();
+  const sampleCurl = useMemo(() => buildSampleCurl(), []);
   const [createOpen, setCreateOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<ApiKeyPublicDto | null>(null);
   const [createdSecret, setCreatedSecret] = useState<CreateApiKeyResponseDto | null>(null);
@@ -235,14 +247,14 @@ export function IntegrationsPage() {
               Protected by <code>x-api-key</code> and <code>idempotency-key</code> (24h replay cache).
             </CardDescription>
           </div>
-          <Button size="sm" variant="outline" onClick={() => copy(SAMPLE_CURL, 'cURL example')}>
+          <Button size="sm" variant="outline" onClick={() => copy(sampleCurl, 'cURL example')}>
             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Copy cURL</span>
           </Button>
         </CardHeader>
         <CardContent>
           <pre className="overflow-x-auto rounded-xl border border-slate-800 bg-[#0b1222] p-4 font-mono text-xs leading-relaxed text-slate-200">
-            <code>{SAMPLE_CURL}</code>
+            <code>{sampleCurl}</code>
           </pre>
         </CardContent>
       </Card>

@@ -231,7 +231,11 @@ export function AppShell() {
   // -------------------------------------------------------------------------
   // Public / Marketing / Auth Chrome
   // -------------------------------------------------------------------------
-  if (!isAuthenticated || location.pathname === '/') {
+  if (
+    !isAuthenticated ||
+    location.pathname === '/' ||
+    location.pathname.startsWith('/track/')
+  ) {
     const publicLinks: Array<{ to: string; label: string; end: boolean }> = [
       { to: '/', label: 'Overview', end: true },
     ];

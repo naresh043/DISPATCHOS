@@ -298,7 +298,7 @@ export function PublicTrackingPage() {
             {/* Horizontal Live Progress Stepper */}
             {data.deliveryStatus !== 'CANCELLED' &&
             data.deliveryStatus !== 'FAILED' ? (
-              <div className="mt-6 grid grid-cols-6 gap-1.5 sm:gap-2">
+              <div className="mt-6 grid grid-cols-3 gap-x-2 gap-y-2.5 sm:grid-cols-6 sm:gap-2">
                 {MILESTONE_STEPS.map((step, idx) => {
                   const done = idx <= activeRank;
                   const current = idx === activeRank;
