@@ -7,6 +7,7 @@ import type {
   DispatchAssignedBy,
   DispatchScoreBreakdown,
   DriverAvailabilityStatus,
+  FailureReasonCode,
   GeoPoint,
   GeoPolygon,
   GlobalRole,
@@ -624,7 +625,11 @@ export interface DriverRepository {
   adjustCounters(
     organizationId: string,
     driverId: string,
-    delta: { pendingOfferDelta?: number; activeDeliveryDelta?: number },
+    delta: {
+      pendingOfferDelta?: number;
+      activeDeliveryDelta?: number;
+      totalDeliveriesDelta?: number;
+    },
     session?: DbSession
   ): Promise<DriverRecord | null>;
   listByOrganization(params: {
@@ -667,6 +672,13 @@ export interface DeliveryRepository {
     historyEntry: DeliveryStatusHistoryRecord;
     assignedDriverId?: string | null;
     deliveredAt?: Date | null;
+    session?: DbSession;
+  }): Promise<DeliveryRecord | null>;
+  updatePaymentStatus(params: {
+    organizationId: string;
+    deliveryId: string;
+    expectedPaymentStatus: PaymentStatus;
+    toPaymentStatus: PaymentStatus;
     session?: DbSession;
   }): Promise<DeliveryRecord | null>;
   setRating(params: {
@@ -795,6 +807,59 @@ export interface LocationHistoryRepository {
   ): Promise<LocationHistoryRecord | null>;
 }
 
+export interface DeliveryProofRecord {
+  id: string;
+  organizationId: string;
+  deliveryId: string;
+  driverId: string;
+  otpHash: string;
+  otpSalt: string;
+  otpCiphertext: string | null;
+  otpExpiresAt: Date;
+  otpAttempts: number;
+  otpVerifiedAt: Date | null;
+  isOverridden: boolean;
+  overrideByUserId: string | null;
+  overrideReason: string | null;
+  photoUrl: string | null;
+  photoKey: string | null;
+  photoMimeType: string | null;
+  signatureUrl: string | null;
+  signatureKey: string | null;
+  signatureMimeType: string | null;
+  verifiedLocation: GeoPoint | null;
+  dropoffDistanceMeters: number | null;
+  failureReason: FailureReasonCode | null;
+  notes: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface DeliveryProofRepository {
+  findByDeliveryId(
+    organizationId: string,
+    deliveryId: string,
+    opts?: { includeSecrets?: boolean; session?: DbSession }
+  ): Promise<DeliveryProofRecord | null>;
+  upsertForDelivery(
+    data: Omit<DeliveryProofRecord, 'id' | 'createdAt' | 'updatedAt'>,
+    session?: DbSession
+  ): Promise<DeliveryProofRecord>;
+  updateByDeliveryId(
+    organizationId: string,
+    deliveryId: string,
+    patch: Partial<
+      Omit<DeliveryProofRecord, 'id' | 'organizationId' | 'deliveryId' | 'createdAt' | 'updatedAt'>
+    >,
+    session?: DbSession
+  ): Promise<DeliveryProofRecord | null>;
+  incrementOtpAttempts(
+    organizationId: string,
+    deliveryId: string,
+    session?: DbSession
+  ): Promise<DeliveryProofRecord | null>;
+}
+
 export type _DeliveryRatingUnused = DeliveryRating;
 
 export interface Phase2Repositories {
@@ -815,5 +880,6 @@ export interface Phase2Repositories {
   outboxEvents: OutboxEventRepository;
   assignments: DeliveryAssignmentRepository;
   locationHistory: LocationHistoryRepository;
+  proofs: DeliveryProofRepository;
   runInTransaction<T>(fn: (session?: DbSession) => Promise<T>): Promise<T>;
 }

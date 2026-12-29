@@ -22,6 +22,10 @@ import {
   OsrmRoutingAdapter,
   type RoutingAdapter,
 } from './core/adapters/routing/routingAdapter.js';
+import {
+  LocalDiskStorageAdapter,
+  type StorageAdapter,
+} from './core/adapters/storage/storageAdapter.js';
 import { pingMongo } from './core/config/database.js';
 import type { AppEnv } from './core/config/env.js';
 import { createHttpLogger } from './core/config/logger.js';
@@ -65,6 +69,8 @@ import { createOrganizationRouter } from './modules/organizations/organization.r
 import { OrganizationService } from './modules/organizations/organization.service.js';
 import { createPlatformRouter } from './modules/platform/platform.routes.js';
 import { PlatformService } from './modules/platform/platform.service.js';
+import { createPodRouter } from './modules/pod/pod.routes.js';
+import { PodService } from './modules/pod/pod.service.js';
 import type { Phase2Repositories } from './core/db/repositories/types.js';
 import {
   createHealthRouter,
@@ -82,6 +88,7 @@ export interface CreateAppOptions {
   distributedLock?: DistributedLock;
   routingAdapter?: RoutingAdapter;
   geocodingAdapter?: GeocodingAdapter;
+  storageAdapter?: StorageAdapter;
   realtime?: RealtimeEmitter;
   onServicesReady?: (services: {
     trackingService: TrackingService;
@@ -178,11 +185,24 @@ export function createApp(options: CreateAppOptions): Express {
         userAgent: env.NOMINATIM_USER_AGENT,
         cache: cacheStore,
       });
+    const storageAdapter =
+      options.storageAdapter ?? new LocalDiskStorageAdapter();
+    const podService = new PodService({
+      env,
+      repos: options.repos,
+      storage: storageAdapter,
+      emailService,
+      realtime,
+      logger,
+    });
     const deliveryService = new DeliveryService({
       env,
       repos: options.repos,
       routing: routingAdapter,
       realtime,
+      onPickedUpOrTransit: async (delivery) => {
+        await podService.ensureOtpGenerated(delivery);
+      },
     });
     const trackingService = new TrackingService({
       repos: options.repos,
@@ -248,6 +268,15 @@ export function createApp(options: CreateAppOptions): Express {
     app.use('/api/v1/zones', createZonesRouter(fleetDeps));
     app.use('/api/v1/vehicles', createVehiclesRouter(fleetDeps));
     app.use('/api/v1/drivers', createDriversRouter(fleetDeps));
+    app.use(
+      '/api/v1/deliveries',
+      createPodRouter({
+        podService,
+        requireAuth: authMiddleware.requireAuth,
+        tenantContext: authMiddleware.tenantContext,
+        requirePermission: authMiddleware.requirePermission,
+      })
+    );
     app.use(
       '/api/v1/deliveries',
       createDeliveriesRouter({

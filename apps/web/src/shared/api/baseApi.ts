@@ -203,6 +203,8 @@ export const baseApi = createApi({
     'PublicOrgs',
     'DispatchQueue',
     'DriverAssignments',
+    'DeliveryProof',
+    'CustomerOtp',
   ],
   endpoints: () => ({}),
 });

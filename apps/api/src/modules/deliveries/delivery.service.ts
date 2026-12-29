@@ -114,17 +114,20 @@ export class DeliveryService {
   private readonly repos: Phase2Repositories;
   private readonly routing: RoutingAdapter;
   private readonly realtime: RealtimeEmitter;
+  private readonly onPickedUpOrTransit?: (delivery: DeliveryRecord) => Promise<void>;
 
   constructor(options: {
     env: AppEnv;
     repos: Phase2Repositories;
     routing: RoutingAdapter;
     realtime?: RealtimeEmitter;
+    onPickedUpOrTransit?: (delivery: DeliveryRecord) => Promise<void>;
   }) {
     this.env = options.env;
     this.repos = options.repos;
     this.routing = options.routing;
     this.realtime = options.realtime ?? new NoopRealtimeEmitter();
+    this.onPickedUpOrTransit = options.onPickedUpOrTransit;
   }
 
   public async listPublicOrganizations(): Promise<PublicOrgListItem[]> {
@@ -984,6 +987,15 @@ export class DeliveryService {
       assignedDriverId: updated.assignedDriverId,
       timestamp: now.toISOString(),
     });
+
+    if (
+      (updated.deliveryStatus === DELIVERY_STATUSES.PICKED_UP ||
+        updated.deliveryStatus === DELIVERY_STATUSES.IN_TRANSIT ||
+        updated.deliveryStatus === DELIVERY_STATUSES.ARRIVED) &&
+      this.onPickedUpOrTransit
+    ) {
+      await this.onPickedUpOrTransit(updated).catch(() => {});
+    }
 
     return toDeliveryDto(updated);
   }

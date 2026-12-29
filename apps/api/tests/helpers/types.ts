@@ -4,6 +4,7 @@ import type {
   ApiKeyRecord,
   AuditLogRecord,
   DeliveryAssignmentRecord,
+  DeliveryProofRecord,
   DeliveryRecord,
   DeliveryZoneRecord,
   DriverRecord,
@@ -49,4 +50,5 @@ export interface TestStores {
   outboxEvents: OutboxEventRecord[];
   assignments: Map<string, DeliveryAssignmentRecord>;
   locationHistory: LocationHistoryRecord[];
+  proofs: Map<string, DeliveryProofRecord>;
 }

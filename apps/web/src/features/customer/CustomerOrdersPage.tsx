@@ -19,6 +19,7 @@ import {
   useGetMyCustomerOrdersQuery,
   useRateCustomerOrderMutation,
 } from '@/shared/api/deliveryApi';
+import { CustomerOtpBadge } from './CustomerOtpBadge';
 
 function badgeFor(status: DeliveryStatus): BadgeVariant {
   if (status === 'DELIVERED') return 'success';
@@ -133,6 +134,12 @@ export function CustomerOrdersPage() {
                     {order.dropoff.address}
                   </p>
                 </div>
+
+                {['ASSIGNED', 'PICKUP_EN_ROUTE', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED'].includes(
+                  order.deliveryStatus
+                ) ? (
+                  <CustomerOtpBadge deliveryId={order.id} />
+                ) : null}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
                   <span className="tabular-nums text-xs font-bold">

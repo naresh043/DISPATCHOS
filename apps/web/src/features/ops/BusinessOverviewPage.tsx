@@ -39,15 +39,9 @@ const ZONE_COLORS = ['#4f46e5', '#059669', '#d97706', '#e11d48', '#0284c7'];
 
 const NEXT_MODULES = [
   {
-    Icon: ShieldCheck,
-    title: 'Proof of Delivery (OTP)',
-    phase: 'Phase 7 · Next',
-    description: 'Hashed 6-digit OTP, photo/signature upload & COD settlement.',
-  },
-  {
     Icon: Radar,
     title: 'Billing & Subscriptions',
-    phase: 'Phase 8',
+    phase: 'Phase 8 · Next',
     description: 'Plan quotas, usage counters & HMAC-verified sandbox billing.',
   },
   {
@@ -58,9 +52,15 @@ const NEXT_MODULES = [
   },
   {
     Icon: Route,
-    title: 'E2E & Deployment',
+    title: 'Playwright E2E & CI',
     phase: 'Phase 10',
-    description: 'Playwright full-lifecycle E2E, OpenAPI docs & CI/CD release.',
+    description: 'Full-lifecycle automated E2E, OpenAPI docs & CI/CD release.',
+  },
+  {
+    Icon: ShieldCheck,
+    title: 'POD Audit Trail',
+    phase: 'Live · v0.7',
+    description: 'Verified OTP, magic-byte photo/signature & independent COD.',
   },
 ] as const;
 

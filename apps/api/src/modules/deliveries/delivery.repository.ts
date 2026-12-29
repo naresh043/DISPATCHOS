@@ -198,6 +198,27 @@ export function createDeliveryRepository(): DeliveryRepository {
       ).exec();
       return doc ? mapDelivery(doc) : null;
     },
+    async updatePaymentStatus({
+      organizationId,
+      deliveryId,
+      expectedPaymentStatus,
+      toPaymentStatus,
+      session,
+    }) {
+      if (!isValidObjectId(organizationId) || !isValidObjectId(deliveryId)) {
+        return null;
+      }
+      const doc = await DeliveryModel.findOneAndUpdate(
+        {
+          _id: new Types.ObjectId(deliveryId),
+          organizationId: new Types.ObjectId(organizationId),
+          paymentStatus: expectedPaymentStatus,
+        },
+        { $set: { paymentStatus: toPaymentStatus } },
+        { new: true, session: asSession(session) }
+      ).exec();
+      return doc ? mapDelivery(doc) : null;
+    },
     async setRating({ customerId, deliveryId, rating, session }) {
       if (!isValidObjectId(customerId) || !isValidObjectId(deliveryId)) {
         return null;

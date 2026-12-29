@@ -20,7 +20,8 @@ export * from '../../modules/fleet/DeliveryZone.model.js';
 export * from '../../modules/fleet/Vehicle.model.js';
 export * from '../../modules/fleet/Driver.model.js';
 
-// Deliveries, Dispatch & Tracking domain models
+// Deliveries, Dispatch, Tracking & POD domain models
 export * from '../../modules/deliveries/Delivery.model.js';
 export * from '../../modules/dispatch/DeliveryAssignment.model.js';
 export * from '../../modules/tracking/LocationHistory.model.js';
+export * from '../../modules/pod/DeliveryProof.model.js';

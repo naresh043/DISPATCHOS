@@ -3,6 +3,7 @@ import type {
   CustomerOrderDto,
   DeliveryAssignmentDto,
   DeliveryDto,
+  DeliveryProofSummaryDto,
   DeliveryZoneDto,
   DriverDto,
   HubDto,
@@ -20,6 +21,7 @@ import type {
   ApiKeyRecord,
   AuditLogRecord,
   DeliveryAssignmentRecord,
+  DeliveryProofRecord,
   DeliveryRecord,
   DeliveryZoneRecord,
   DriverRecord,
@@ -414,5 +416,34 @@ export function toAssignmentDto(
     rejectionReason: assignment.rejectionReason,
     createdAt: assignment.createdAt.toISOString(),
     updatedAt: assignment.updatedAt.toISOString(),
+  };
+}
+
+/**
+ * Safe Delivery Proof projection — NEVER exposes otpHash, otpSalt, otpCiphertext,
+ * or raw storage keys.
+ */
+export function toDeliveryProofSummaryDto(
+  proof: DeliveryProofRecord
+): DeliveryProofSummaryDto {
+  return {
+    id: proof.id,
+    organizationId: proof.organizationId,
+    deliveryId: proof.deliveryId,
+    driverId: proof.driverId,
+    otpExpiresAt: proof.otpExpiresAt.toISOString(),
+    otpAttempts: proof.otpAttempts,
+    otpVerifiedAt: proof.otpVerifiedAt
+      ? proof.otpVerifiedAt.toISOString()
+      : null,
+    isOverridden: proof.isOverridden,
+    photoUrl: proof.photoUrl,
+    signatureUrl: proof.signatureUrl,
+    verifiedLocation: proof.verifiedLocation,
+    dropoffDistanceMeters: proof.dropoffDistanceMeters,
+    failureReason: proof.failureReason,
+    notes: proof.notes,
+    createdAt: proof.createdAt.toISOString(),
+    updatedAt: proof.updatedAt.toISOString(),
   };
 }

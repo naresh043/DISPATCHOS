@@ -4,6 +4,7 @@ import {
   AuditLogModel,
   DeliveryAssignmentModel,
   DeliveryModel,
+  DeliveryProofModel,
   DeliveryZoneModel,
   DriverModel,
   HubModel,
@@ -192,5 +193,17 @@ describe('Phase 2 — Mongoose Schema & Index Definitions', () => {
           fields['expiresAt'] === 1 && opts?.expireAfterSeconds === 0
       )
     ).toBe(true);
+  });
+
+  it('defines unique deliveryId index and select:false secret fields on DeliveryProof (Phase 7)', () => {
+    const indexes = DeliveryProofModel.schema.indexes();
+    expect(
+      indexes.some(([fields, opts]) => fields['deliveryId'] === 1 && opts?.unique === true)
+    ).toBe(true);
+    expect(DeliveryProofModel.schema.path('otpHash').options['select']).toBe(false);
+    expect(DeliveryProofModel.schema.path('otpSalt').options['select']).toBe(false);
+    expect(DeliveryProofModel.schema.path('otpCiphertext').options['select']).toBe(false);
+    expect(DeliveryProofModel.schema.path('photoKey').options['select']).toBe(false);
+    expect(DeliveryProofModel.schema.path('signatureKey').options['select']).toBe(false);
   });
 });

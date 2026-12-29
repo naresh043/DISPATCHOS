@@ -5,6 +5,7 @@ import { createTestDeliveryRepository } from './delivery.testRepo.js';
 import { createTestDispatchRepository } from './dispatch.testRepo.js';
 import { createTestFleetRepositories } from './fleet.testRepo.js';
 import { createTestOrganizationRepositories } from './organization.testRepo.js';
+import { createTestDeliveryProofRepository } from './pod.testRepo.js';
 import { createTestTrackingRepository } from './tracking.testRepo.js';
 import { TestEmailService, type TestStores } from './types.js';
 
@@ -37,6 +38,7 @@ export function createTestRepositories(): {
     outboxEvents: [],
     assignments: new Map(),
     locationHistory: [],
+    proofs: new Map(),
   };
 
   const repos: Phase2Repositories = {
@@ -47,6 +49,7 @@ export function createTestRepositories(): {
     deliveries: createTestDeliveryRepository(stores),
     assignments: createTestDispatchRepository(stores),
     locationHistory: createTestTrackingRepository(stores),
+    proofs: createTestDeliveryProofRepository(stores),
     async runInTransaction<T>(fn: () => Promise<T>): Promise<T> {
       return fn();
     },

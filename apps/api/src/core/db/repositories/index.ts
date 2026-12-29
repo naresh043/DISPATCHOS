@@ -4,6 +4,7 @@ import { createDeliveryRepository } from '../../../modules/deliveries/delivery.r
 import { createDispatchRepository } from '../../../modules/dispatch/dispatch.repository.js';
 import { createFleetRepositories } from '../../../modules/fleet/fleet.repository.js';
 import { createOrganizationRepositories } from '../../../modules/organizations/organization.repository.js';
+import { createDeliveryProofRepository } from '../../../modules/pod/pod.repository.js';
 import { createTrackingRepository } from '../../../modules/tracking/tracking.repository.js';
 import { createCoreRepositories } from './core.repository.js';
 import type { DbSession, Phase2Repositories } from './types.js';
@@ -26,6 +27,7 @@ export function createMongooseRepositories(): Phase2Repositories {
     deliveries: createDeliveryRepository(),
     assignments: createDispatchRepository(),
     locationHistory: createTrackingRepository(),
+    proofs: createDeliveryProofRepository(),
 
     async runInTransaction<T>(fn: (session?: DbSession) => Promise<T>): Promise<T> {
       const session = await mongoose.startSession();

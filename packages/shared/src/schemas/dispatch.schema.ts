@@ -74,6 +74,27 @@ export const failDeliverySchema = z
   })
   .strict();
 
+export const uploadProofSchema = z
+  .object({
+    photoBase64: z.string().min(20).max(7_500_000).optional(),
+    signatureBase64: z.string().min(20).max(2_000_000).optional(),
+    location: geoPointSchema.optional(),
+    notes: z.string().trim().max(500).optional(),
+  })
+  .strict()
+  .refine(
+    (data) => Boolean(data.photoBase64 || data.signatureBase64),
+    'At least one proof artifact (photo or signature) is required'
+  );
+
+export const settlePaymentSchema = z
+  .object({
+    paymentStatus: z.enum(['PAID', 'FAILED', 'REFUNDED']),
+    reference: z.string().trim().max(120).optional(),
+    notes: z.string().trim().max(300).optional(),
+  })
+  .strict();
+
 export type ManualAssignInput = z.infer<typeof manualAssignSchema>;
 export type AutoAssignInput = z.infer<typeof autoAssignSchema>;
 export type AcceptOfferInput = z.infer<typeof acceptOfferSchema>;
@@ -82,3 +103,5 @@ export type LocationPingInput = z.infer<typeof locationPingSchema>;
 export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
 export type CompleteDeliveryInput = z.infer<typeof completeDeliverySchema>;
 export type FailDeliveryInput = z.infer<typeof failDeliverySchema>;
+export type UploadProofInput = z.infer<typeof uploadProofSchema>;
+export type SettlePaymentInput = z.infer<typeof settlePaymentSchema>;

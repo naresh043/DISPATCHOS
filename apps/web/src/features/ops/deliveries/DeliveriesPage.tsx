@@ -59,6 +59,7 @@ import {
   type ComputedQuoteDto,
   type GeocodeResultDto,
 } from '@/shared/api/deliveryApi';
+import { PodInspectorSection } from './PodInspectorSection';
 import { useGetHubsQuery } from '@/shared/api/fleetApi';
 
 const CSV_TEMPLATE = [
@@ -1016,6 +1017,11 @@ export function DeliveriesPage() {
                 ))}
               </ol>
             </div>
+
+            <PodInspectorSection
+              delivery={selectedDelivery}
+              onDeliveryUpdated={(updated) => setSelectedDelivery(updated)}
+            />
 
             {showCancelForm ? (
               <div className="space-y-2 rounded-xl border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3">

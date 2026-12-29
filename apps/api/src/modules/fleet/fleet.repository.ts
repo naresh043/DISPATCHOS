@@ -444,6 +444,9 @@ export function createFleetRepositories(): {
         if (delta.activeDeliveryDelta) {
           incFields['activeDeliveryCount'] = delta.activeDeliveryDelta;
         }
+        if (delta.totalDeliveriesDelta) {
+          incFields['totalDeliveries'] = delta.totalDeliveriesDelta;
+        }
         if (Object.keys(incFields).length === 0) {
           const doc = await DriverModel.findOne({
             _id: new Types.ObjectId(driverId),

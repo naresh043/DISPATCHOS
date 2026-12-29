@@ -243,6 +243,12 @@ export function createTestFleetRepositories(
             d.activeDeliveryCount + delta.activeDeliveryDelta
           );
         }
+        if (delta.totalDeliveriesDelta) {
+          d.totalDeliveries = Math.max(
+            0,
+            d.totalDeliveries + delta.totalDeliveriesDelta
+          );
+        }
         d.updatedAt = new Date();
         return { ...d };
       },

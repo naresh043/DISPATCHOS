@@ -1,12 +1,16 @@
 import {
   DRIVER_AVAILABILITY_STATUSES,
+  FAILURE_REASON_CODES,
   computeBearingDegrees,
   interpolateRoutePolyline,
+  type DeliveryDto,
   type DeliveryStatus,
   type DriverAvailabilityStatus,
+  type FailureReasonCode,
   type UpdateDeliveryStatusInput,
 } from '@dispatchos/shared';
 import {
+  AlertTriangle,
   ArrowRight,
   Award,
   BellRing,
@@ -22,6 +26,7 @@ import {
   Power,
   Radio,
   ShieldAlert,
+  ShieldCheck,
   Square,
   XCircle,
   Zap,
@@ -58,8 +63,10 @@ import {
   useUpdateMyAvailabilityMutation,
 } from '@/shared/api/fleetApi';
 import { usePostLocationPingMutation } from '@/shared/api/trackingApi';
+import { useFailDeliveryMutation } from '@/shared/api/podApi';
 import { useSocket } from '@/shared/hooks/useSocket';
 import { cn } from '@/shared/utils/cn';
+import { PodCompletionSheet } from './PodCompletionSheet';
 
 const OFFER_TTL_MS = 45_000;
 
@@ -132,11 +139,19 @@ export function DriverPortalPage() {
     useRejectOfferMutation();
   const [updateDeliveryStatus, { isLoading: isAdvancing }] =
     useUpdateDeliveryStatusMutation();
+  const [failDelivery, { isLoading: isFailing, error: failError }] =
+    useFailDeliveryMutation();
   const [postLocationPing] = usePostLocationPingMutation();
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [rejectTargetId, setRejectTargetId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [podTarget, setPodTarget] = useState<DeliveryDto | null>(null);
+  const [failTarget, setFailTarget] = useState<DeliveryDto | null>(null);
+  const [failureReason, setFailureReason] = useState<FailureReasonCode>(
+    FAILURE_REASON_CODES.CUSTOMER_UNAVAILABLE
+  );
+  const [failureNotes, setFailureNotes] = useState('');
 
   // Live GPS & Zero-Hardware Route Simulator state
   const [gpsMode, setGpsMode] = useState<'off' | 'device' | 'simulate'>('off');
@@ -477,6 +492,36 @@ export function DriverPortalPage() {
     }
   };
 
+  const handleConfirmFail = async () => {
+    if (!failTarget) return;
+    try {
+      const coords: [number, number] = telemetry
+        ? [telemetry.lng, telemetry.lat]
+        : profile?.currentLocation.coordinates ?? failTarget.dropoff.location.coordinates;
+      await failDelivery({
+        deliveryId: failTarget.id,
+        body: {
+          failureReason,
+          ...(failureNotes.trim().length >= 3
+            ? { notes: failureNotes.trim() }
+            : {}),
+          location: { type: 'Point', coordinates: coords },
+        },
+      }).unwrap();
+      dispatch(
+        pushToast({
+          title: 'Delivery marked as FAILED',
+          description: `Logged reason: ${failureReason.replace(/_/g, ' ')}.`,
+          variant: 'warning',
+        })
+      );
+      setFailTarget(null);
+      setFailureNotes('');
+    } catch {
+      // Displayed inside modal
+    }
+  };
+
   const isAvailable = profile?.availabilityStatus === 'AVAILABLE';
 
   return (
@@ -745,9 +790,34 @@ export function DriverPortalPage() {
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                       ) : del.deliveryStatus === 'ARRIVED' ? (
-                        <Badge variant="warning" className="w-full justify-center py-1.5">
-                          Arrived · OTP Proof of Delivery lands in Phase 7
-                        </Badge>
+                        <Button
+                          className="min-h-11 w-full bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600"
+                          size="sm"
+                          onClick={() => setPodTarget(del)}
+                        >
+                          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                          <span>Complete POD (OTP / Photo)</span>
+                        </Button>
+                      ) : null}
+
+                      {['PICKUP_EN_ROUTE', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED'].includes(
+                        del.deliveryStatus
+                      ) ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="w-full text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400"
+                          onClick={() => {
+                            setFailTarget(del);
+                            setFailureReason(
+                              FAILURE_REASON_CODES.CUSTOMER_UNAVAILABLE
+                            );
+                            setFailureNotes('');
+                          }}
+                        >
+                          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Report Delivery Issue</span>
+                        </Button>
                       ) : null}
                     </div>
                   );
@@ -1088,6 +1158,83 @@ export function DriverPortalPage() {
                   {normalizeApiError(rejectError).message}
                 </Alert>
               ) : null}
+            </div>
+          </Dialog>
+
+          {/* Proof of Delivery Completion Sheet (OTP + Photo + Signature + COD) */}
+          <PodCompletionSheet
+            delivery={podTarget}
+            currentCoords={
+              telemetry
+                ? [telemetry.lng, telemetry.lat]
+                : profile.currentLocation.coordinates
+            }
+            onClose={() => setPodTarget(null)}
+          />
+
+          {/* Structured Failed Delivery Dialog */}
+          <Dialog
+            open={Boolean(failTarget)}
+            onClose={() => {
+              setFailTarget(null);
+              setFailureNotes('');
+            }}
+            title="Report Delivery Issue"
+            description="Select a mandatory failure reason code so dispatch can coordinate re-attempt or return."
+            footer={
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setFailTarget(null);
+                    setFailureNotes('');
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  isLoading={isFailing}
+                  onClick={() => void handleConfirmFail()}
+                >
+                  Mark Delivery Failed
+                </Button>
+              </>
+            }
+          >
+            <div className="space-y-3">
+              {failError ? (
+                <Alert variant="danger">
+                  {normalizeApiError(failError).message}
+                </Alert>
+              ) : null}
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {Object.values(FAILURE_REASON_CODES).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setFailureReason(code)}
+                    className={cn(
+                      'cursor-pointer rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-all',
+                      failureReason === code
+                        ? 'border-rose-500 bg-rose-500/12 text-rose-700 dark:text-rose-200'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'
+                    )}
+                  >
+                    {code.replace(/_/g, ' ')}
+                  </button>
+                ))}
+              </div>
+              <textarea
+                rows={3}
+                maxLength={500}
+                value={failureNotes}
+                onChange={(e) => setFailureNotes(e.target.value)}
+                placeholder="Additional notes (optional, min 3 chars if entered)..."
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20"
+              />
             </div>
           </Dialog>
         </>

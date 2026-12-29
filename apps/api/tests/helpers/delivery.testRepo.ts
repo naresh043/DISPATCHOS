@@ -74,6 +74,24 @@ export function createTestDeliveryRepository(
       d.updatedAt = new Date();
       return { ...d, statusHistory: [...d.statusHistory] };
     },
+    async updatePaymentStatus({
+      organizationId,
+      deliveryId,
+      expectedPaymentStatus,
+      toPaymentStatus,
+    }) {
+      const d = deliveries.get(deliveryId);
+      if (
+        !d ||
+        d.organizationId !== organizationId ||
+        d.paymentStatus !== expectedPaymentStatus
+      ) {
+        return null;
+      }
+      d.paymentStatus = toPaymentStatus;
+      d.updatedAt = new Date();
+      return { ...d, statusHistory: [...d.statusHistory] };
+    },
     async setRating({ customerId, deliveryId, rating }) {
       const d = deliveries.get(deliveryId);
       if (!d || d.customerId !== customerId || d.deliveryStatus !== 'DELIVERED') {

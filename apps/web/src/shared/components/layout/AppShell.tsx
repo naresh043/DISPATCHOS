@@ -283,7 +283,8 @@ export function AppShell() {
                   className={({ isActive }) =>
                     cn(
                       'whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm',
-                      item.to === '/' && 'hidden sm:inline-flex',
+                      (item.to === '/' || (item.to === '/profile' && publicLinks.length > 2)) &&
+                        'hidden sm:inline-flex',
                       isActive
                         ? 'bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
                         : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]'
@@ -322,7 +323,7 @@ export function AppShell() {
             <div className="flex flex-wrap items-center gap-4">
               <span>MongoDB Atlas M0 · Leaflet · OpenStreetMap</span>
               <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2.5 py-0.5 font-mono text-[10px] font-semibold">
-                v0.6.0 · ₹0 Stack
+                v0.7.0 · ₹0 Stack
               </span>
             </div>
           </div>
