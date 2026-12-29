@@ -278,6 +278,11 @@ export function createTestFleetRepositories(
         const start = (page - 1) * limit;
         return { items: all.slice(start, start + limit), total: all.length };
       },
+      async deleteByOrgAndId(organizationId, driverId) {
+        const d = drivers.get(driverId);
+        if (!d || d.organizationId !== organizationId) return false;
+        return drivers.delete(driverId);
+      },
     },
   };
 }

@@ -102,6 +102,125 @@ export function closePolygonRing(
   return [...vertices, [first[0], first[1]]];
 }
 
+function pointsEqual(
+  a: readonly [number, number],
+  b: readonly [number, number],
+  eps = 1e-7
+): boolean {
+  return Math.abs(a[0] - b[0]) <= eps && Math.abs(a[1] - b[1]) <= eps;
+}
+
+function crossProduct(
+  o: readonly [number, number],
+  a: readonly [number, number],
+  b: readonly [number, number]
+): number {
+  return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+}
+
+function segmentsIntersect(
+  a: readonly [number, number],
+  b: readonly [number, number],
+  c: readonly [number, number],
+  d: readonly [number, number]
+): boolean {
+  const o1 = crossProduct(a, b, c);
+  const o2 = crossProduct(a, b, d);
+  const o3 = crossProduct(c, d, a);
+  const o4 = crossProduct(c, d, b);
+  const eps = 1e-12;
+
+  if ((o1 > eps && o2 < -eps || o1 < -eps && o2 > eps) &&
+      (o3 > eps && o4 < -eps || o3 < -eps && o4 > eps)) {
+    return true;
+  }
+
+  if (Math.abs(o1) <= eps && isPointOnSegment([c[0], c[1]], [a[0], a[1]], [b[0], b[1]])) {
+    return true;
+  }
+  if (Math.abs(o2) <= eps && isPointOnSegment([d[0], d[1]], [a[0], a[1]], [b[0], b[1]])) {
+    return true;
+  }
+  if (Math.abs(o3) <= eps && isPointOnSegment([a[0], a[1]], [c[0], c[1]], [d[0], d[1]])) {
+    return true;
+  }
+  if (Math.abs(o4) <= eps && isPointOnSegment([b[0], b[1]], [c[0], c[1]], [d[0], d[1]])) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Validates a closed GeoJSON linear ring ([lng, lat][]) against MongoDB 2dsphere rules:
+ * - >= 4 coordinates with matching start & end points
+ * - no duplicate non-closing vertices (prevents MongoServerError 16755)
+ * - non-zero area (not collinear)
+ * - no self-intersecting edges
+ */
+export function validatePolygonRing(
+  ring: readonly [number, number][]
+): { valid: true } | { valid: false; reason: string } {
+  if (!Array.isArray(ring) || ring.length < 4) {
+    return {
+      valid: false,
+      reason: 'Polygon boundary must include at least 3 distinct points.',
+    };
+  }
+  const first = ring[0]!;
+  const last = ring[ring.length - 1]!;
+  if (!pointsEqual(first, last)) {
+    return {
+      valid: false,
+      reason: 'Polygon boundary must be closed (first and last point must match).',
+    };
+  }
+
+  const uniqueCount = ring.length - 1;
+  for (let i = 0; i < uniqueCount; i += 1) {
+    for (let j = i + 1; j < uniqueCount; j += 1) {
+      if (pointsEqual(ring[i]!, ring[j]!)) {
+        return {
+          valid: false,
+          reason: `Duplicate boundary points detected (#${i + 1} and #${j + 1}). Remove duplicate vertices and try again.`,
+        };
+      }
+    }
+  }
+
+  let twiceArea = 0;
+  for (let i = 0; i < uniqueCount; i += 1) {
+    const a = ring[i]!;
+    const b = ring[i + 1]!;
+    twiceArea += a[0] * b[1] - b[0] * a[1];
+  }
+  if (Math.abs(twiceArea) < 1e-10) {
+    return {
+      valid: false,
+      reason: 'Polygon boundary has zero area (points cannot lie on a single line).',
+    };
+  }
+
+  const edgeCount = uniqueCount;
+  for (let i = 0; i < edgeCount; i += 1) {
+    const a = ring[i]!;
+    const b = ring[i + 1]!;
+    for (let j = i + 1; j < edgeCount; j += 1) {
+      // Adjacent edges share a vertex; skip wrap-around pair (0 and edgeCount-1)
+      if (j === i || j === i + 1 || (i === 0 && j === edgeCount - 1)) continue;
+      const c = ring[j]!;
+      const d = ring[j + 1]!;
+      if (segmentsIntersect(a, b, c, d)) {
+        return {
+          valid: false,
+          reason: 'Polygon edges cannot cross each other. Undo crossing points and trace around the outer perimeter.',
+        };
+      }
+    }
+  }
+
+  return { valid: true };
+}
+
 /**
  * Calculates initial compass bearing in degrees [0, 360) from point a to point b ([lng, lat]).
  */

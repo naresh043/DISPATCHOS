@@ -382,5 +382,53 @@ describe('Phase 3 — Hubs, Geofenced Zones, Vehicles, Drivers & Member Revocati
       .get('/api/v1/hubs')
       .set('Authorization', `Bearer ${hmToken}`);
     expect(hmAfterRevoke.status).toBe(403);
+
+    // Invalid duplicate-vertex zone rejected cleanly with 400 (not 500)
+    const badZoneRes = await request(app)
+      .post('/api/v1/zones')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        hubId: hub1.id,
+        name: 'Bad Duplicate Zone',
+        geometry: {
+          type: 'Polygon',
+          coordinates: [
+            [
+              [77.618343, 13.066241],
+              [77.489464, 13.034146],
+              [77.618343, 13.066241],
+              [77.645591, 12.974338],
+              [77.618343, 13.066241],
+            ],
+          ],
+        },
+        baseFeeMinor: 4000,
+        perKmFeeMinor: 1200,
+        slaMinutes: 45,
+      });
+    expect(badZoneRes.status).toBe(400);
+
+    // Deleting a driver with active delivery is blocked (409)
+    const d2Record = stores.drivers.get(driver2Id)!;
+    d2Record.activeDeliveryCount = 1;
+    const blockedDelete = await request(app)
+      .delete(`/api/v1/drivers/${driver2Id}`)
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(blockedDelete.status).toBe(409);
+
+    // Clearing active deliveries allows clean driver removal + membership revoke
+    d2Record.activeDeliveryCount = 0;
+    const deletedRes = await request(app)
+      .delete(`/api/v1/drivers/${driver2Id}`)
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(deletedRes.status).toBe(200);
+    expect(deletedRes.body.data.deleted).toBe(true);
+    expect(deletedRes.body.data.membershipRevoked).toBe(true);
+    expect(stores.drivers.has(driver2Id)).toBe(false);
+
+    const drv2AfterDelete = await request(app)
+      .get('/api/v1/drivers/me')
+      .set('Authorization', `Bearer ${drv2Token}`);
+    expect(drv2AfterDelete.status).toBe(403);
   });
 });

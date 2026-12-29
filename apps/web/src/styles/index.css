@@ -334,7 +334,7 @@
 }
 
 /* ==========================================================================
-   Leaflet Map Containment & Dark-Mode Slate Tile Refinement
+   Leaflet Premium Map Glass Controls, Vector Tooltips & Animated Routes
    ========================================================================== */
 .dispatchos-map-container .leaflet-pane,
 .dispatchos-map-container .leaflet-top,
@@ -342,25 +342,68 @@
   z-index: 1;
 }
 
-.dispatchos-map-container .leaflet-control-zoom {
-  border: 1px solid var(--border-strong) !important;
+.dispatchos-map-glass {
+  background: rgb(255 255 255 / 0.86);
+  color: var(--text-primary);
+  border: 1px solid rgb(15 23 42 / 0.12);
+  box-shadow: 0 8px 24px -8px rgb(15 23 42 / 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.dark .dispatchos-map-glass {
+  background: rgb(15 23 42 / 0.82);
+  color: var(--text-primary);
+  border: 1px solid rgb(148 163 184 / 0.22);
+  box-shadow: 0 10px 28px -8px rgb(0 0 0 / 0.6);
+}
+
+.dispatchos-map-container .leaflet-control-attribution {
+  background: rgb(255 255 255 / 0.72) !important;
+  color: #475569 !important;
+  border-top-left-radius: 0.5rem;
+  padding: 2px 8px !important;
+  font-size: 9px !important;
+  backdrop-filter: blur(8px);
+}
+
+.dark .dispatchos-map-container .leaflet-control-attribution {
+  background: rgb(15 23 42 / 0.72) !important;
+  color: #94a3b8 !important;
+}
+
+.dispatchos-map-container .leaflet-control-attribution a {
+  color: var(--accent-primary) !important;
+}
+
+.dispatchos-map-tooltip.leaflet-tooltip {
+  background: rgb(15 23 42 / 0.9) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgb(255 255 255 / 0.14) !important;
   border-radius: 0.65rem !important;
-  overflow: hidden;
-  box-shadow: var(--shadow-sm) !important;
+  padding: 0.3rem 0.6rem !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.45) !important;
+  backdrop-filter: blur(10px);
 }
 
-.dispatchos-map-container .leaflet-control-zoom a {
-  background-color: var(--bg-surface) !important;
-  color: var(--text-primary) !important;
-  border-bottom-color: var(--border-subtle) !important;
+.dispatchos-map-tooltip.leaflet-tooltip-top::before {
+  border-top-color: rgb(15 23 42 / 0.9) !important;
 }
 
-.dispatchos-map-container .leaflet-control-zoom a:hover {
-  background-color: var(--bg-muted) !important;
+@keyframes route-dash-flow {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
-.dark .dispatchos-osm-tiles {
-  filter: invert(100%) hue-rotate(195deg) brightness(0.86) contrast(0.92) saturate(0.6);
+.dispatchos-route-animated {
+  animation: route-dash-flow 1.4s linear infinite;
 }
 
 /* Smooth Uber/Zepto-grade marker glide & live radar pulse */
@@ -396,6 +439,9 @@
     animation: none;
     opacity: 0.25;
     transform: translate(-50%, -50%);
+  }
+  .dispatchos-route-animated {
+    animation: none;
   }
   .dispatchos-map-container .leaflet-marker-icon.dispatchos-smooth-marker {
     transition: none;

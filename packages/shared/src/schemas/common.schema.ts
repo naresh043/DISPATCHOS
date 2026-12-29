@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ERROR_CODES } from '../errors/index.js';
+import { validatePolygonRing } from '../geo/index.js';
 
 export const objectIdSchema = z
   .string()
@@ -30,12 +31,15 @@ export const geoPolygonSchema = z
         z
           .array(coordinatePairSchema)
           .min(4, 'Polygon ring must contain at least 4 coordinates')
-          .refine((ring) => {
-            const first = ring[0];
-            const last = ring[ring.length - 1];
-            if (!first || !last) return false;
-            return first[0] === last[0] && first[1] === last[1];
-          }, 'Polygon ring must be closed (first and last coordinate must match)')
+          .superRefine((ring, ctx) => {
+            const check = validatePolygonRing(ring);
+            if (!check.valid) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: check.reason,
+              });
+            }
+          })
       )
       .min(1, 'Polygon must contain at least one outer ring'),
   })

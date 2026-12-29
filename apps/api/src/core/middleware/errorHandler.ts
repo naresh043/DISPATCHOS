@@ -81,6 +81,32 @@ export function createErrorHandler(options: {
       return;
     }
 
+    // Handle MongoDB geo-index / duplicate-key driver errors cleanly instead of returning 500
+    if (err && typeof err === 'object' && 'code' in err) {
+      const mongoCode = (err as { code?: unknown }).code;
+      if (mongoCode === 16755) {
+        sendError(req, res, {
+          statusCode: getHttpStatusForErrorCode(ERROR_CODES.VALIDATION_ERROR),
+          message:
+            'Invalid delivery zone polygon boundary (duplicate, collinear, or crossing vertices). Trace a simple closed perimeter and try again.',
+          error: {
+            code: ERROR_CODES.VALIDATION_ERROR,
+          },
+        });
+        return;
+      }
+      if (mongoCode === 11000) {
+        sendError(req, res, {
+          statusCode: getHttpStatusForErrorCode(ERROR_CODES.DUPLICATE_RESOURCE),
+          message: 'A record with the same unique identifier already exists.',
+          error: {
+            code: ERROR_CODES.DUPLICATE_RESOURCE,
+          },
+        });
+        return;
+      }
+    }
+
     options.logger.error(
       { err, requestId: req.requestId },
       'Unhandled server error'

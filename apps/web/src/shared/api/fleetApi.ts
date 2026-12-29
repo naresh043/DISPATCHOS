@@ -178,7 +178,14 @@ export const fleetApi = baseApi.injectEndpoints({
       invalidatesTags: ['Drivers'],
     }),
     onboardDriver: builder.mutation<
-      { driver: DriverDto; passwordSetupSent: boolean },
+      {
+        driver: DriverDto;
+        passwordSetupSent: boolean;
+        welcomeEmailSent: boolean;
+        emailMode: 'smtp' | 'console';
+        emailError?: string;
+        passwordSetupUrl?: string;
+      },
       OnboardDriverInput
     >({
       query: (body) => ({
@@ -187,7 +194,14 @@ export const fleetApi = baseApi.injectEndpoints({
         body,
       }),
       transformResponse: (
-        res: ApiResponse<{ driver: DriverDto; passwordSetupSent: boolean }>
+        res: ApiResponse<{
+          driver: DriverDto;
+          passwordSetupSent: boolean;
+          welcomeEmailSent: boolean;
+          emailMode: 'smtp' | 'console';
+          emailError?: string;
+          passwordSetupUrl?: string;
+        }>
       ) => unwrapApiResponse(res),
       invalidatesTags: ['Drivers', 'OrganizationMembers'],
     }),
@@ -202,6 +216,19 @@ export const fleetApi = baseApi.injectEndpoints({
       }),
       transformResponse: (res: ApiResponse<DriverDto>) => unwrapApiResponse(res),
       invalidatesTags: ['Drivers', 'MyDriverProfile'],
+    }),
+    deleteDriver: builder.mutation<
+      { id: string; deleted: true; membershipRevoked: boolean },
+      string
+    >({
+      query: (id) => ({
+        url: `/drivers/${id}`,
+        method: 'DELETE',
+      }),
+      transformResponse: (
+        res: ApiResponse<{ id: string; deleted: true; membershipRevoked: boolean }>
+      ) => unwrapApiResponse(res),
+      invalidatesTags: ['Drivers', 'OrganizationMembers', 'MyDriverProfile'],
     }),
     updateDriverMembershipStatus: builder.mutation<
       DriverDto,
@@ -253,6 +280,7 @@ export const {
   useCreateDriverMutation,
   useOnboardDriverMutation,
   useUpdateDriverMutation,
+  useDeleteDriverMutation,
   useUpdateDriverMembershipStatusMutation,
   useGetMyDriverProfileQuery,
   useUpdateMyAvailabilityMutation,

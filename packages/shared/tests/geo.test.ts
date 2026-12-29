@@ -5,6 +5,7 @@ import {
   haversineDistanceKm,
   interpolateRoutePolyline,
   isPointInPolygon,
+  validatePolygonRing,
   type GeoPolygon,
 } from '../src/index.js';
 
@@ -71,5 +72,42 @@ describe('@dispatchos/shared — Geospatial Helpers', () => {
     expect(line).toHaveLength(11);
     expect(line[0]).toEqual([77.6408, 12.9784]);
     expect(line[10]).toEqual([77.6245, 12.9352]);
+  });
+
+  it('validates polygon rings against duplicate vertices, collinearity, and self-intersections', () => {
+    expect(validatePolygonRing(square.coordinates[0]!)).toEqual({ valid: true });
+
+    // Reproduces MongoServerError 16755 (duplicate vertices 0 and 2)
+    const duplicateRing: [number, number][] = [
+      [77.618343, 13.066241],
+      [77.489464, 13.034146],
+      [77.618343, 13.066241],
+      [77.645591, 12.974338],
+      [77.618343, 13.066241],
+    ];
+    const dupCheck = validatePolygonRing(duplicateRing);
+    expect(dupCheck.valid).toBe(false);
+    if (!dupCheck.valid) {
+      expect(dupCheck.reason).toMatch(/Duplicate boundary points/i);
+    }
+
+    // Bowtie self-intersection
+    const bowtie: [number, number][] = [
+      [77.6, 12.9],
+      [77.7, 13.0],
+      [77.7, 12.9],
+      [77.6, 13.0],
+      [77.6, 12.9],
+    ];
+    expect(validatePolygonRing(bowtie).valid).toBe(false);
+
+    // Zero-area collinear points
+    const collinear: [number, number][] = [
+      [77.6, 12.9],
+      [77.65, 12.9],
+      [77.7, 12.9],
+      [77.6, 12.9],
+    ];
+    expect(validatePolygonRing(collinear).valid).toBe(false);
   });
 });

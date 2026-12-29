@@ -28,7 +28,7 @@ const PORTALS = [
     Icon: Compass,
     tone: 'bg-indigo-500/12 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-300',
     title: 'Business Command',
-    tag: 'Live · Phase 3',
+    tag: 'Live',
     description:
       'Hub networks, GeoJSON polygon zones, vehicle capacities, team RBAC, and dispatch operations.',
   },
@@ -36,7 +36,7 @@ const PORTALS = [
     Icon: Smartphone,
     tone: 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
     title: 'Driver Partner App',
-    tag: 'Mobile-First',
+    tag: 'Live · Mobile',
     description:
       'Shift availability toggles, fleet profile, timed offer acceptance, GPS broadcast, and OTP POD.',
   },
@@ -44,7 +44,7 @@ const PORTALS = [
     Icon: Building2,
     tone: 'bg-amber-500/14 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
     title: 'Super Admin Console',
-    tag: 'Live · Phase 2',
+    tag: 'Live',
     description:
       'Tenant lifecycle governance, org approvals/suspensions, and immutable security audit logs.',
   },
@@ -52,7 +52,7 @@ const PORTALS = [
     Icon: MapPin,
     tone: 'bg-rose-500/12 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
     title: 'Customer & Live Track',
-    tag: 'Phase 4 & 6',
+    tag: 'Live',
     description:
       'Self-serve point-to-point booking, transparent zone quotes, and zero-PII live tracking links.',
   },
@@ -101,7 +101,7 @@ export function HomePage() {
             <div className="flex flex-wrap items-center gap-2.5">
               <Badge variant="info" className="gap-1.5 px-3 py-1">
                 <Sparkles className="h-3 w-3" aria-hidden="true" />
-                DispatchOS v0.2.0 · Multi-Tenant SaaS
+                DispatchOS v0.7.0 · Multi-Tenant SaaS
               </Badge>
               {isLoading ? (
                 <Badge variant="neutral">Checking API</Badge>

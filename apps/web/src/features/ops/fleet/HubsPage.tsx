@@ -107,6 +107,7 @@ export function HubsPage() {
         lng: hub.location.coordinates[0],
         label: `${hub.name} (${hub.code})`,
         color: hub.isActive ? '#4f46e5' : '#64748b',
+        kind: 'hub' as const,
         radiusMeters: hub.serviceRadiusKm * 1000,
       })),
     [data]
@@ -423,6 +424,7 @@ export function HubsPage() {
                   lng: Number(watchedLng) || DEFAULT_LNG,
                   label: 'Selected Hub Location',
                   color: '#059669',
+                  kind: 'hub',
                   radiusMeters: (Number(watchedRadiusKm) || 10) * 1000,
                 },
               ]}

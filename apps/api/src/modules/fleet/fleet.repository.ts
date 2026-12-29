@@ -515,6 +515,19 @@ export function createFleetRepositories(): {
         ]);
         return { items: docs.map(mapDriver), total };
       },
+      async deleteByOrgAndId(organizationId, driverId, session) {
+        if (!isValidObjectId(organizationId) || !isValidObjectId(driverId)) {
+          return false;
+        }
+        const res = await DriverModel.deleteOne(
+          {
+            _id: new Types.ObjectId(driverId),
+            organizationId: new Types.ObjectId(organizationId),
+          },
+          { session: asSession(session) }
+        ).exec();
+        return res.deletedCount > 0;
+      },
     },
   };
 }

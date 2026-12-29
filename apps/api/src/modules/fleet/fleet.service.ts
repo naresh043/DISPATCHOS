@@ -731,7 +731,14 @@ export class FleetService {
     actorUser: UserRecord,
     input: OnboardDriverInput,
     meta: RequestMeta
-  ): Promise<{ driver: DriverDto; passwordSetupSent: boolean }> {
+  ): Promise<{
+    driver: DriverDto;
+    passwordSetupSent: boolean;
+    welcomeEmailSent: boolean;
+    emailMode: 'smtp' | 'console';
+    emailError?: string;
+    passwordSetupUrl?: string;
+  }> {
     assertHubInScope(tenant, input.hubId);
 
     const normalizedEmail = input.email.trim().toLowerCase();
@@ -874,20 +881,143 @@ export class FleetService {
       }
     );
 
+    const emailMode: 'smtp' | 'console' =
+      this.emailService.mode ?? (this.env.EMAIL_DRIVER === 'smtp' ? 'smtp' : 'console');
+    let passwordSetupSent = false;
+    let welcomeEmailSent = false;
+    let emailError: string | undefined;
+    let passwordSetupUrl: string | undefined;
+
     if (rawResetToken) {
       const setupUrl = `${this.env.APP_WEB_URL}/reset-password?token=${encodeURIComponent(rawResetToken)}`;
-      await this.emailService.sendEmail({
-        to: createdUser.email,
-        subject: `Welcome to ${tenant.organization.name} on DispatchOS`,
-        text: `You have been onboarded as a Delivery Partner at ${tenant.organization.name}. Set your password here: ${setupUrl}`,
-        html: `<p>You have been onboarded as a <strong>Delivery Partner</strong> at <strong>${tenant.organization.name}</strong>.</p><p>Set your password to start accepting deliveries: <a href="${setupUrl}">${setupUrl}</a></p>`,
-      });
+      try {
+        await this.emailService.sendEmail({
+          to: createdUser.email,
+          subject: `Welcome to ${tenant.organization.name} on DispatchOS`,
+          text: `You have been onboarded as a Delivery Partner at ${tenant.organization.name}. Set your password here: ${setupUrl}`,
+          html: `<p>You have been onboarded as a <strong>Delivery Partner</strong> at <strong>${tenant.organization.name}</strong>.</p><p>Set your password to start accepting deliveries: <a href="${setupUrl}">${setupUrl}</a></p>`,
+        });
+        passwordSetupSent = emailMode === 'smtp';
+      } catch (err) {
+        emailError = err instanceof Error ? err.message : 'SMTP delivery failed';
+      }
+      // Share the one-time setup URL back to the admin when real SMTP isn't active or failed
+      if (emailMode === 'console' || Boolean(emailError)) {
+        passwordSetupUrl = setupUrl;
+      }
+    } else {
+      const loginUrl = `${this.env.APP_WEB_URL}/login`;
+      try {
+        await this.emailService.sendEmail({
+          to: createdUser.email,
+          subject: `Welcome to ${tenant.organization.name} on DispatchOS`,
+          text: `You have been onboarded as a Delivery Partner at ${tenant.organization.name}. Sign in with your email (${createdUser.email}) and the temporary password shared by your dispatcher at: ${loginUrl}`,
+          html: `<p>You have been onboarded as a <strong>Delivery Partner</strong> at <strong>${tenant.organization.name}</strong>.</p><p>Sign in with your email (<strong>${createdUser.email}</strong>) and the temporary password provided by your dispatcher at: <a href="${loginUrl}">${loginUrl}</a></p>`,
+        });
+        welcomeEmailSent = emailMode === 'smtp';
+      } catch (err) {
+        emailError = err instanceof Error ? err.message : 'SMTP delivery failed';
+      }
     }
 
     return {
       driver: await this.enrichDriver(tenant.organizationId, driver),
-      passwordSetupSent: Boolean(rawResetToken),
+      passwordSetupSent,
+      welcomeEmailSent,
+      emailMode,
+      ...(emailError ? { emailError } : {}),
+      ...(passwordSetupUrl ? { passwordSetupUrl } : {}),
     };
+  }
+
+  /**
+   * Removes a driver profile from the organization and revokes their DELIVERY_PARTNER
+   * membership. Blocked if the driver has active deliveries or pending offers so
+   * live dispatch state stays consistent.
+   */
+  public async deleteDriver(
+    tenant: TenantContext,
+    actorUser: UserRecord,
+    driverId: string,
+    meta: RequestMeta
+  ): Promise<{ id: string; deleted: true; membershipRevoked: boolean }> {
+    const existing = await this.repos.drivers.findByOrgAndId(
+      tenant.organizationId,
+      driverId
+    );
+    if (!existing) {
+      throw new AppError({
+        code: ERROR_CODES.DRIVER_NOT_FOUND,
+        message: 'Driver not found in this organization',
+      });
+    }
+    assertHubInScope(tenant, existing.hubId);
+
+    if (existing.activeDeliveryCount > 0 || existing.pendingOfferCount > 0) {
+      throw new AppError({
+        code: ERROR_CODES.INVALID_STATE_TRANSITION,
+        message:
+          'Cannot delete a driver with active deliveries or pending offers. Complete or reassign them first.',
+      });
+    }
+
+    const membership = await this.repos.memberships.findByOrgAndUser(
+      tenant.organizationId,
+      existing.userId
+    );
+
+    const membershipRevoked = await this.repos.runInTransaction(async (session) => {
+      const deleted = await this.repos.drivers.deleteByOrgAndId(
+        tenant.organizationId,
+        existing.id,
+        session
+      );
+      if (!deleted) {
+        throw new AppError({
+          code: ERROR_CODES.DRIVER_NOT_FOUND,
+          message: 'Driver not found in this organization',
+        });
+      }
+
+      let revoked = false;
+      if (
+        membership &&
+        membership.role === TENANT_ROLES.DELIVERY_PARTNER &&
+        membership.status !== MEMBERSHIP_STATUSES.REVOKED
+      ) {
+        await this.repos.memberships.updateStatus(
+          tenant.organizationId,
+          membership.id,
+          MEMBERSHIP_STATUSES.REVOKED,
+          session
+        );
+        revoked = true;
+      }
+
+      await this.repos.auditLogs.append(
+        {
+          actorUserId: actorUser.id,
+          organizationId: tenant.organizationId,
+          actorRole: tenant.role,
+          action: 'DRIVER_DELETED',
+          resourceType: 'Driver',
+          resourceId: existing.id,
+          metadata: {
+            userId: existing.userId,
+            hubId: existing.hubId,
+            membershipRevoked: revoked,
+          },
+          ipAddress: meta.ipAddress,
+          userAgent: meta.userAgent,
+          requestId: meta.requestId,
+        },
+        session
+      );
+
+      return revoked;
+    });
+
+    return { id: existing.id, deleted: true, membershipRevoked };
   }
 
   public async updateDriver(

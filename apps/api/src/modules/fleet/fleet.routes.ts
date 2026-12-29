@@ -435,11 +435,18 @@ export function createDriversRouter(deps: FleetRouterDeps): Router {
           req.body,
           getRequestMeta(req)
         );
+        const message = result.passwordSetupSent
+          ? 'Driver onboarded and password setup email sent'
+          : result.welcomeEmailSent
+            ? 'Driver onboarded and welcome email sent'
+            : result.emailError
+              ? 'Driver onboarded, but email delivery failed'
+              : result.passwordSetupUrl
+                ? 'Driver onboarded — copy the setup link (SMTP not configured)'
+                : 'Driver onboarded successfully';
         sendSuccess(req, res, {
           statusCode: 201,
-          message: result.passwordSetupSent
-            ? 'Driver onboarded and password setup email sent'
-            : 'Driver onboarded successfully',
+          message,
           data: result,
         });
       } catch (err) {
@@ -512,6 +519,28 @@ export function createDriversRouter(deps: FleetRouterDeps): Router {
           statusCode: 200,
           message: 'Driver access status updated',
           data: driver,
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.delete(
+    '/:id',
+    deps.requirePermission(PERMISSIONS.DRIVERS_MANAGE),
+    async (req, res, next) => {
+      try {
+        const result = await deps.fleetService.deleteDriver(
+          req.tenant!,
+          req.auth!.user,
+          String(req.params['id'] ?? ''),
+          getRequestMeta(req)
+        );
+        sendSuccess(req, res, {
+          statusCode: 200,
+          message: 'Driver removed successfully',
+          data: result,
         });
       } catch (err) {
         next(err);

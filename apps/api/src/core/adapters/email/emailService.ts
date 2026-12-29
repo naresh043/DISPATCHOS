@@ -10,10 +10,12 @@ export interface EmailMessage {
 }
 
 export interface EmailService {
+  readonly mode?: 'smtp' | 'console';
   sendEmail(message: EmailMessage): Promise<void>;
 }
 
 export class SmtpEmailAdapter implements EmailService {
+  public readonly mode = 'smtp' as const;
   private readonly transporter: Transporter;
   private readonly from: string;
   private readonly logger: Logger;
@@ -31,6 +33,9 @@ export class SmtpEmailAdapter implements EmailService {
       host: env.SMTP_HOST,
       port: env.SMTP_PORT,
       secure: env.SMTP_SECURE,
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
       ...(env.SMTP_USER
         ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } }
         : {}),
@@ -53,6 +58,7 @@ export class SmtpEmailAdapter implements EmailService {
 }
 
 export class ConsoleEmailAdapter implements EmailService {
+  public readonly mode = 'console' as const;
   private readonly logger: Logger;
   private readonly isProduction: boolean;
 

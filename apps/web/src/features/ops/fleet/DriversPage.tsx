@@ -14,9 +14,13 @@ import {
 import {
   Activity,
   Bike,
+  Check,
+  Copy,
+  Pencil,
   Plus,
   ShieldCheck,
   ShieldOff,
+  Trash2,
   Truck,
   UserPlus,
 } from 'lucide-react';
@@ -43,6 +47,7 @@ import { normalizeApiError } from '@/shared/api/baseApi';
 import {
   useCreateDriverMutation,
   useCreateVehicleMutation,
+  useDeleteDriverMutation,
   useGetDriversQuery,
   useGetHubsQuery,
   useGetVehiclesQuery,
@@ -70,6 +75,18 @@ export function DriversPage() {
     nextStatus: MembershipStatus;
   } | null>(null);
   const [statusReason, setStatusReason] = useState('');
+  const [editingDriver, setEditingDriver] = useState<DriverDto | null>(null);
+  const [editHubId, setEditHubId] = useState('');
+  const [editVehicleId, setEditVehicleId] = useState('');
+  const [editMaxConcurrent, setEditMaxConcurrent] = useState('2');
+  const [editVerified, setEditVerified] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState<DriverDto | null>(null);
+  const [setupLinkModal, setSetupLinkModal] = useState<{
+    email: string;
+    url: string;
+    emailError?: string;
+  } | null>(null);
+  const [copiedSetupUrl, setCopiedSetupUrl] = useState(false);
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -104,7 +121,10 @@ export function DriversPage() {
     useOnboardDriverMutation();
   const [createDriver, { isLoading: isLinking, error: linkError }] =
     useCreateDriverMutation();
-  const [updateDriver, { isLoading: isUpdatingDriver }] = useUpdateDriverMutation();
+  const [updateDriver, { isLoading: isUpdatingDriver, error: updateDriverError }] =
+    useUpdateDriverMutation();
+  const [deleteDriver, { isLoading: isDeletingDriver, error: deleteDriverError }] =
+    useDeleteDriverMutation();
   const [updateDriverStatus, { isLoading: isUpdatingStatus, error: statusError }] =
     useUpdateDriverMembershipStatusMutation();
   const [createVehicle, { isLoading: isCreatingVehicle, error: createVehicleError }] =
@@ -161,12 +181,26 @@ export function DriversPage() {
           isVerified,
           maxConcurrentDeliveries: Number(maxConcurrent) || 2,
         }).unwrap();
+        if (result.passwordSetupUrl) {
+          setCopiedSetupUrl(false);
+          setSetupLinkModal({
+            email: result.driver.user?.email ?? email,
+            url: result.passwordSetupUrl,
+            ...(result.emailError ? { emailError: result.emailError } : {}),
+          });
+        }
         dispatch(
           pushToast({
             title: result.passwordSetupSent
-              ? 'Driver onboarded (password setup email sent)'
-              : 'Driver onboarded successfully',
-            variant: 'success',
+              ? 'Driver onboarded — password setup email sent'
+              : result.welcomeEmailSent
+                ? 'Driver onboarded — welcome email sent'
+                : result.emailError
+                  ? 'Driver onboarded, but email delivery failed'
+                  : result.passwordSetupUrl
+                    ? 'Driver onboarded — copy the one-time setup link'
+                    : 'Driver onboarded successfully',
+            variant: result.emailError ? 'warning' : 'success',
           })
         );
       } else {
@@ -200,6 +234,61 @@ export function DriversPage() {
       );
     } catch (err) {
       dispatch(pushToast({ title: normalizeApiError(err).message, variant: 'danger' }));
+    }
+  };
+
+  const openEditDriver = (driver: DriverDto) => {
+    setEditingDriver(driver);
+    setEditHubId(driver.hubId);
+    setEditVehicleId(driver.vehicleId ?? '');
+    setEditMaxConcurrent(String(driver.maxConcurrentDeliveries));
+    setEditVerified(driver.isVerified);
+  };
+
+  const handleEditDriverSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingDriver || !editHubId) return;
+    try {
+      await updateDriver({
+        id: editingDriver.id,
+        body: {
+          hubId: editHubId,
+          vehicleId: editVehicleId || null,
+          maxConcurrentDeliveries: Number(editMaxConcurrent) || 2,
+          isVerified: editVerified,
+        },
+      }).unwrap();
+      dispatch(pushToast({ title: 'Driver updated successfully', variant: 'success' }));
+      setEditingDriver(null);
+    } catch {
+      // Displayed inline
+    }
+  };
+
+  const handleConfirmDeleteDriver = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteDriver(deleteTarget.id).unwrap();
+      dispatch(
+        pushToast({
+          title: `Removed ${deleteTarget.user?.name ?? 'driver'}`,
+          variant: 'success',
+        })
+      );
+      setDeleteTarget(null);
+    } catch {
+      // Displayed inline
+    }
+  };
+
+  const handleCopySetupUrl = async () => {
+    if (!setupLinkModal) return;
+    try {
+      await navigator.clipboard.writeText(setupLinkModal.url);
+      setCopiedSetupUrl(true);
+      dispatch(pushToast({ title: 'Setup link copied', variant: 'success' }));
+    } catch {
+      dispatch(pushToast({ title: 'Select the link and copy manually', variant: 'warning' }));
     }
   };
 
@@ -447,6 +536,15 @@ export function DriversPage() {
                                 <Button
                                   size="sm"
                                   variant="outline"
+                                  onClick={() => openEditDriver(driver)}
+                                  aria-label={`Edit ${driver.user?.name ?? 'driver'}`}
+                                >
+                                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>Edit</span>
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
                                   disabled={isUpdatingDriver}
                                   onClick={() => void handleToggleVerify(driver)}
                                 >
@@ -489,6 +587,14 @@ export function DriversPage() {
                                     Reactivate
                                   </Button>
                                 ) : null}
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => setDeleteTarget(driver)}
+                                  aria-label={`Delete ${driver.user?.name ?? 'driver'}`}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5 text-[var(--status-danger)]" aria-hidden="true" />
+                                </Button>
                               </div>
                             </td>
                           ) : null}
@@ -840,6 +946,158 @@ export function DriversPage() {
               onChange={(e) => setStatusReason(e.target.value)}
               placeholder="e.g., Pending license renewal"
             />
+          </div>
+        </div>
+      </Dialog>
+
+      {/* Edit Driver Dialog */}
+      <Dialog
+        open={Boolean(editingDriver)}
+        onClose={() => setEditingDriver(null)}
+        title="Edit Driver"
+        description={editingDriver?.user?.email ?? ''}
+      >
+        <form className="space-y-4" onSubmit={handleEditDriverSubmit}>
+          {updateDriverError ? (
+            <Alert variant="danger">{normalizeApiError(updateDriverError).message}</Alert>
+          ) : null}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-drv-hub" required>
+                Assigned hub
+              </Label>
+              <select
+                id="edit-drv-hub"
+                value={editHubId}
+                onChange={(e) => setEditHubId(e.target.value)}
+                className="flex h-10 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+              >
+                {(hubsData?.items ?? []).map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.name} ({h.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-drv-vehicle">Vehicle (optional)</Label>
+              <select
+                id="edit-drv-vehicle"
+                value={editVehicleId}
+                onChange={(e) => setEditVehicleId(e.target.value)}
+                className="flex h-10 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm"
+              >
+                <option value="">Unassigned</option>
+                {(vehiclesData?.items ?? [])
+                  .filter((v) => v.status !== VEHICLE_STATUSES.RETIRED)
+                  .map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.plateNumber} ({v.type})
+                    </option>
+                  ))}
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-drv-cap">Max concurrent deliveries</Label>
+              <Input
+                id="edit-drv-cap"
+                type="number"
+                min="1"
+                max="10"
+                value={editMaxConcurrent}
+                onChange={(e) => setEditMaxConcurrent(e.target.value)}
+              />
+            </div>
+            <label className="mt-6 flex cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={editVerified}
+                onChange={(e) => setEditVerified(e.target.checked)}
+                className="h-4 w-4 rounded"
+              />
+              <span>Verified for live dispatch</span>
+            </label>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setEditingDriver(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" isLoading={isUpdatingDriver}>
+              Save Changes
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      {/* Delete Driver Confirmation */}
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Remove Driver Profile"
+        description={deleteTarget?.user?.email ?? ''}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              isLoading={isDeletingDriver}
+              onClick={() => void handleConfirmDeleteDriver()}
+            >
+              Delete Driver
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          {deleteDriverError ? (
+            <Alert variant="danger">{normalizeApiError(deleteDriverError).message}</Alert>
+          ) : null}
+          <p className="text-sm text-[var(--text-secondary)]">
+            Removing <strong>{deleteTarget?.user?.name ?? 'this driver'}</strong> permanently
+            deletes their driver profile from your fleet and revokes their organization access.
+            Drivers with active deliveries or pending offers cannot be deleted until reassigned.
+          </p>
+        </div>
+      </Dialog>
+
+      {/* One-time Password Setup Link Modal (when SMTP is disabled or fails) */}
+      <Dialog
+        open={Boolean(setupLinkModal)}
+        onClose={() => setSetupLinkModal(null)}
+        title="Share Driver Setup Link"
+        description={setupLinkModal?.email ?? ''}
+        footer={
+          <Button onClick={() => setSetupLinkModal(null)}>Done</Button>
+        }
+      >
+        <div className="space-y-3">
+          <Alert variant={setupLinkModal?.emailError ? 'danger' : 'warning'}>
+            {setupLinkModal?.emailError
+              ? `SMTP delivery failed (${setupLinkModal.emailError}). Share this one-time link directly with the driver.`
+              : 'SMTP email is not configured on the server yet (EMAIL_DRIVER=console). Share this one-time password setup link with the driver, or configure SMTP in Render to send real emails automatically.'}
+          </Alert>
+          <div className="flex items-center gap-2">
+            <Input
+              readOnly
+              value={setupLinkModal?.url ?? ''}
+              aria-label="Driver password setup link"
+              className="font-mono text-xs"
+            />
+            <Button
+              variant="outline"
+              onClick={() => void handleCopySetupUrl()}
+              aria-label="Copy setup link"
+            >
+              {copiedSetupUrl ? (
+                <Check className="h-4 w-4 text-[var(--status-success)]" />
+              ) : (
+                <Copy className="h-4 w-4" />
+              )}
+            </Button>
           </div>
         </div>
       </Dialog>

@@ -641,6 +641,11 @@ export interface DriverRepository {
     availabilityStatus?: DriverAvailabilityStatus;
     isVerified?: boolean;
   }): Promise<Paginated<DriverRecord>>;
+  deleteByOrgAndId(
+    organizationId: string,
+    driverId: string,
+    session?: DbSession
+  ): Promise<boolean>;
 }
 
 export interface DeliveryRepository {

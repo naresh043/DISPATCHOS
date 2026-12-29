@@ -196,6 +196,7 @@ export function PublicTrackingPage() {
         weight: 4,
         opacity: 0.72,
         dashArray: routeData.routeSource === 'osrm' ? undefined : '7 8',
+        animated: routeData.routeSource !== 'osrm' && !isTerminal,
         label:
           routeData.routeSource === 'osrm'
             ? 'OSRM road route'

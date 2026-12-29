@@ -2,6 +2,7 @@ import {
   PERMISSIONS,
   closePolygonRing,
   hasPermissionInList,
+  validatePolygonRing,
   type DeliveryZoneDto,
   type ZoneLookupResultDto,
 } from '@dispatchos/shared';
@@ -65,6 +66,7 @@ export function ZonesPage() {
   const [slaMinutes, setSlaMinutes] = useState('45');
   const [lookupPin, setLookupPin] = useState<[number, number] | null>(null);
   const [lookupResult, setLookupResult] = useState<ZoneLookupResultDto | null>(null);
+  const [geometryError, setGeometryError] = useState<string | null>(null);
 
   const { data: hubsData } = useGetHubsQuery({ page: 1, limit: 100 });
   const { data: zonesData, isLoading, error } = useGetZonesQuery({
@@ -112,8 +114,10 @@ export function ZonesPage() {
       id: hub.id,
       lat: hub.location.coordinates[1],
       lng: hub.location.coordinates[0],
-      label: hub.name,
-      color: '#0f172a',
+      label: `${hub.name} (${hub.code})`,
+      color: '#4f46e5',
+      kind: 'hub' as const,
+      radiusMeters: hub.serviceRadiusKm * 1000,
     }));
     if (lookupPin) {
       items.push({
@@ -124,6 +128,7 @@ export function ZonesPage() {
           ? `Matched: ${lookupResult.zone?.name ?? ''}`
           : 'Outside active zones',
         color: lookupResult?.matched ? '#059669' : '#e11d48',
+        kind: 'dropoff' as const,
       });
     }
     return items;
@@ -131,7 +136,30 @@ export function ZonesPage() {
 
   const handleMapClick = async (lat: number, lng: number) => {
     if (mode === 'draw' && canWrite) {
-      setDraftVertices((prev) => [...prev, [lng, lat]]);
+      const nextPt: [number, number] = [lng, lat];
+      const duplicateIdx = draftVertices.findIndex(
+        ([vx, vy]) => Math.abs(vx - lng) < 1e-4 && Math.abs(vy - lat) < 1e-4
+      );
+      if (duplicateIdx !== -1) {
+        if (duplicateIdx === 0 && draftVertices.length >= 3) {
+          dispatch(
+            pushToast({
+              title: 'Boundary ready — click Save Zone to close the polygon.',
+              variant: 'info',
+            })
+          );
+        } else {
+          dispatch(
+            pushToast({
+              title: 'Point already placed — click a new spot along the perimeter.',
+              variant: 'warning',
+            })
+          );
+        }
+        return;
+      }
+      setGeometryError(null);
+      setDraftVertices((prev) => [...prev, nextPt]);
       return;
     }
     if (mode === 'lookup') {
@@ -149,6 +177,12 @@ export function ZonesPage() {
     e.preventDefault();
     if (!effectiveHubId || draftVertices.length < 3 || !name.trim()) return;
     const closedRing = closePolygonRing(draftVertices);
+    const check = validatePolygonRing(closedRing);
+    if (!check.valid) {
+      setGeometryError(check.reason);
+      return;
+    }
+    setGeometryError(null);
     try {
       await createZone({
         hubId: effectiveHubId,
@@ -165,6 +199,7 @@ export function ZonesPage() {
       dispatch(pushToast({ title: 'Delivery zone created', variant: 'success' }));
       setDraftVertices([]);
       setName('');
+      setGeometryError(null);
       setMode('view');
     } catch {
       // Displayed via createError
@@ -323,6 +358,9 @@ export function ZonesPage() {
           <CardContent>
             {mode === 'draw' && canWrite ? (
               <form className="space-y-4" onSubmit={handleSaveZone}>
+                {geometryError ? (
+                  <Alert variant="warning">{geometryError}</Alert>
+                ) : null}
                 {createError ? (
                   <Alert variant="danger">{normalizeApiError(createError).message}</Alert>
                 ) : null}
