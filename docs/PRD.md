@@ -1,7 +1,7 @@
 # DispatchOS — Product Requirements Document (PRD v1.0)
 
-**Document Version:** 1.5 (Updated after Phase 6 Completion — v0.6.0)  
-**Status:** Active Implementation (Phases 0–6 Complete; Phases 7–10 Planned)  
+**Document Version:** 1.6 (Updated after Phase 7 Completion — v0.7.0)  
+**Status:** Active Implementation (Phases 0–7 Complete; Phases 8–10 Planned)  
 **Tagline:** *One Platform. Every Delivery. Complete Operational Control.*  
 **Category:** Multi-Tenant B2B Last-Mile Delivery, Fleet Dispatch & Live Tracking SaaS
 
@@ -145,10 +145,12 @@ $$\text{Score} = 0.40 D + 0.25 W + 0.15 C + 0.10 Z + 0.10 R$$
 - Single-node Socket.IO rooms (`org:{id}`, `org:{id}:dispatch`, `hub:{id}`, `driver:{id}`, `delivery:{id}`, `tracking:{trackingToken}`) gated by JWT/`trackingToken` handshake + DB membership/ownership checks (`@socket.io/redis-adapter` pluggable later when scaling horizontally).
 - GPS ingestion validates coordinates, rejects timestamps > 2 minutes stale or > 30s future, flags teleportation jumps (> 180 km/h implied speed with >= 200m displacement), updates `driver:loc:{driverId}` in `CacheStore` (10-min TTL), broadcasts recalculated ETA, and throttles `locationHistory` persistence (max every 15s or >= 50m displacement; 7-day MongoDB TTL auto-cleanup).
 
-### 6.5 Proof of Delivery (POD) & OTP Security
-- On pickup (`PICKED_UP` / `IN_TRANSIT`), generate a 6-digit OTP; persist `sha256(otp + salt)` for verification (plus a short-lived AES-256-GCM `otpCiphertext` wiped upon verification or expiry) with `otpExpiresAt` and `otpAttempts` (max 5 before lockout). Plaintext OTP is **never** stored in MongoDB and **never** returned on public `/track/:trackingToken`.
-- OTP is delivered only through verified customer channels: authenticated Customer Portal (`GET /api/v1/deliveries/:id/otp` for the owning customer) or email sent to the verified recipient/customer address via `EmailService`.
-- Override allowed only for authorized `DISPATCHER` / `HUB_MANAGER` / `BUSINESS_ADMIN` / `BUSINESS_OWNER` with mandatory reason logged to `AuditLog`.
+### 6.5 Proof of Delivery (POD) & OTP Security (Live — v0.7.0)
+- On pickup (`PICKED_UP` / `IN_TRANSIT`) or authenticated customer lookup, generate a 6-digit OTP; persist `sha256(otp + salt)` for verification (plus a short-lived AES-256-GCM `otpCiphertext` wiped upon verification, lockout, completion, failure, or expiry) with `otpExpiresAt` (4h) and `otpAttempts` (max 5 before `423 OTP_LOCKED_MAX_ATTEMPTS`). Plaintext OTP is **never** stored in MongoDB and **never** returned on public `/track/:trackingToken`.
+- OTP is delivered only through verified customer channels: authenticated Customer Portal (`GET /api/v1/deliveries/:id/otp` for the owning `CUSTOMER` only) or email sent to the verified recipient/customer address via `EmailService`.
+- Proof photos & HTML5 digital signatures upload via route-scoped `express.json({ limit: '8mb' })` + strict Zod validation + binary magic-byte checks (JPEG/PNG/WebP `<= 5 MB`) stored behind the `StorageAdapter` interface (`LocalDiskStorageAdapter` default; served authenticated with `X-Content-Type-Options: nosniff`). *Note:* On Render Free instances, local disk storage is ephemeral across container restarts; swap in Cloudflare R2 / MinIO via `StorageAdapter` for persistent production blob storage.
+- Override allowed only for authorized `DISPATCHER` / `HUB_MANAGER` / `BUSINESS_ADMIN` / `BUSINESS_OWNER` (`pod.override`) with mandatory reason logged permanently to `AuditLog` (`POD_OTP_OVERRIDE`).
+- Payment settlement (`POST /api/v1/deliveries/:id/payment/settle`) stays strictly decoupled from `DELIVERED`; drivers can only mark assigned `COD` orders as `PAID`.
 
 ### 6.6 SaaS Plans, Limits & Billing
 | Plan | Hubs | Drivers | Monthly Deliveries | Key Features |

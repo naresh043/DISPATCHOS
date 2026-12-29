@@ -2,7 +2,7 @@
 
 Multi-tenant B2B last-mile delivery, fleet dispatch, and live tracking SaaS monorepo (*One Platform. Every Delivery. Complete Operational Control.*).
 
-> **Project Status:** v0.6.0 — Phases 0–6 + Premium Responsive Command Center UI & Live Socket.IO GPS Tracking complete on a **₹0 Redis-free default** (MongoDB Atlas M0 / local `rs0` + single-instance Node/Express/Socket.IO + React/Vite/Leaflet). Redis/BullMQ & `@socket.io/redis-adapter` remain optional behind `REDIS_ENABLED=false` adapter interfaces.
+> **Project Status:** v0.7.0 — Phases 0–7 + Premium Responsive Command Center UI, Live Socket.IO GPS Tracking & Proof of Delivery (OTP, Photo, Signature, Override & Independent COD Settlement) complete and verified live on a **₹0 Redis-free default** (MongoDB Atlas M0 / local `rs0` + single-instance Node/Express/Socket.IO on Render + React/Vite/Leaflet on Netlify). Redis/BullMQ, `@socket.io/redis-adapter`, and persistent R2/MinIO blob storage remain optional behind adapter interfaces.
 
 ## Monorepo Architecture
 
@@ -27,7 +27,7 @@ DISPATCHOS/
 │   │   │   │   ├── db/             # Shared models (AuditLog, IdempotencyKey, OutboxEvent), mappers & repo composer
 │   │   │   │   ├── middleware/     # requireAuth, tenantContext, CSRF, rateLimit, validate, errorHandler
 │   │   │   │   ├── realtime/       # SocketGateway & zero-PII room broadcasters
-│   │   │   │   ├── adapters/       # CacheStore, DistributedLock, Email, OSRM, Nominatim
+│   │   │   │   ├── adapters/       # CacheStore, DistributedLock, StorageAdapter, Email, OSRM, Nominatim
 │   │   │   │   ├── routes/         # /api/v1/health & /api/v1/ready
 │   │   │   │   ├── utils/          # AppError, Argon2id/AES/SHA helpers, JWT, cookies, response envelope
 │   │   │   │   └── types/          # Express Request augmentation
@@ -38,7 +38,8 @@ DISPATCHOS/
 │   │   │   │   ├── fleet/          # Hubs, geofenced zones, vehicles & drivers
 │   │   │   │   ├── deliveries/     # Dashboard/CSV/Customer/API intake, quotes & public tracking
 │   │   │   │   ├── dispatch/       # Scoring engine, atomic auto/manual assign & timeout worker
-│   │   │   │   └── tracking/       # GPS validation, throttling, live ETA & route polylines
+│   │   │   │   ├── tracking/       # GPS validation, throttling, live ETA & route polylines
+│   │   │   │   └── pod/            # Hashed 6-digit OTP, photo/signature POD, override & COD settlement
 │   │   │   ├── scripts/            # Idempotent demo seed (seedDemo.ts)
 │   │   │   ├── app.ts              # Wires core middleware + module routers
 │   │   │   └── server.ts           # Entry point (HTTP, Socket.IO, OfferTimeoutWorker)
@@ -67,6 +68,13 @@ DISPATCHOS/
 2. **Delivery Intake (3 Channels -> `QUEUED`):** Orders enter via Dashboard/CSV, Customer Booking Portal, or External Merchant API (`x-api-key` + `idempotency-key`). Quotes match `$geoIntersects` zones + OSRM routing (Haversine fallback), write `[CREATED, QUEUED]` history, increment subscription usage, and append an `outboxEvent` in one MongoDB transaction.
 3. **Intelligent Dispatch & Timeout Cascade:** `scoringEngine.ts` ranks eligible drivers (`0.40D + 0.25W + 0.15C + 0.10Z + 0.10R`). `autoAssign` locks the delivery, relies on partial unique indexes (`uniq_delivery_offered`, `uniq_delivery_accepted`), keeps the delivery `QUEUED` while `OFFERED`, and uses a 2s `OfferTimeoutWorker` to expire/cascade 45s offers up to 3 attempts.
 4. **Live GPS Tracking & Socket.IO:** Authenticated drivers push pings via `driver:ping` (WS) or `POST /api/v1/tracking/location` (HTTP). Coordinates are validated (staleness, clock skew, >180 km/h teleportation), cached in memory, throttled to `locationHistory` (7-day TTL), and fanned out to internal rooms vs. **zero-PII** public `tracking:{token}` rooms.
+5. **Proof of Delivery (POD) & Decoupled COD Settlement:** Active deliveries generate a hashed 6-digit OTP (`sha256(otp:salt)` + wiped AES-256-GCM ciphertext) visible strictly to the owning authenticated `CUSTOMER` (never public `/track/:token`). Drivers complete drop-offs via `PodCompletionSheet` (6-digit OTP, magic-byte-checked JPEG/PNG/WebP photo `<= 5 MB`, HTML5 `SignaturePad`, proximity readout, or failure reporting). `DELIVERED` leaves `paymentStatus` independent (`PENDING -> PAID` / `FAILED` / `REFUNDED`). *Note:* `LocalDiskStorageAdapter` on Render Free is ephemeral across restarts — swap in Cloudflare R2 / MinIO via `StorageAdapter` for persistent production media.
+
+## Live Demo Deployments
+
+- **Web App (Netlify):** https://dispatchos-app.netlify.app/
+- **API & Socket.IO (Render Free):** https://dispatchos-api-su0t.onrender.com/api/v1/health
+- **Quality Gate (v0.7.0):** `pnpm build`, `pnpm typecheck`, `pnpm lint`, and `pnpm test` — **23/23 test files, 76/76 tests passing** (`@dispatchos/shared`: 19, `@dispatchos/api`: 29, `@dispatchos/web`: 28).
 
 ## Requirements
 

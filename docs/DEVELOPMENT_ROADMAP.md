@@ -70,12 +70,14 @@
 - Upgraded `PublicTrackingPage` (live Socket.IO HUD, ETA card, progress stepper, speed badge, copy link, Fit Route), `DispatchConsolePage` (instant live gliding markers + `Live WS` pill + auto-refresh), and `DriverPortalPage` (browser Device GPS + zero-hardware **Simulate Route Movement** demo toggle).
 - **Gate:** Verified via 21/21 test files (**70/70 tests**), including real-TCP Socket.IO room authorization, zero-PII sanitization, cross-tenant leak isolation, GPS validation/throttling, typecheck, lint, and production build.
 
-## Phase 7 — Delivery Execution & Proof of Delivery (POD)
-- Implement `deliveryProofs` with hashed 6-digit OTP (`sha256(otp + salt)` + AES-256-GCM `otpCiphertext` wiped on verify/expiry), 5-attempt lockout, authenticated customer retrieval (`GET /api/v1/deliveries/:id/otp`), verified email delivery, and audited dispatcher override.
-- Implement `StorageService` (`MinioStorageAdapter` + `LocalDiskStorageAdapter`) with 5MB magic-byte MIME validation (`jpeg`, `png`, `webp`).
-- Build Mobile-First Driver Portal (`/driver/*`): incoming offer modal with countdown, ordered task checklist, OTP entry, photo upload, HTML5 signature pad, failed-delivery reporting.
-- Enforce independent `paymentStatus` (COD settlement separate from `DELIVERED`).
-- **Mandatory Test Gate:** OTP brute-force lockout test (>5 wrong attempts locks; expired OTP rejected) + magic-byte upload validation test.
+## Phase 7 — Delivery Execution & Proof of Delivery (POD) (Complete — Live Verified v0.7.0)
+- Implemented `DeliveryProof` model (unique `{ deliveryId: 1 }`, `select: false` on secrets/keys), repository, service, and per-route authenticated router (`apps/api/src/modules/pod/` — never `router.use` so public `/deliveries/organizations/public` stays accessible).
+- Implemented hashed 6-digit OTP (`sha256(otp:salt)` + short-lived AES-256-GCM `otpCiphertext` wiped on verify/lock/complete/fail/expire), 4h TTL, 5-attempt lockout (`423 OTP_LOCKED_MAX_ATTEMPTS`), Customer-only `GET /api/v1/deliveries/:id/otp`, verified email dispatch, and audited dispatcher override (`POD_OTP_OVERRIDE`).
+- Implemented `StorageAdapter` (`LocalDiskStorageAdapter` path-traversal safe + `InMemoryStorageAdapter`) with route-scoped `express.json({ limit: '8mb' })` + magic-byte JPEG/PNG/WebP validation (`<= 5 MB`, no `multer` dependency) and authenticated file serving with `X-Content-Type-Options: nosniff`. *Render Free note:* local disk files are ephemeral across container restarts; `StorageAdapter` enables drop-in Cloudflare R2 / MinIO persistence later.
+- Implemented independent payment settlement (`POST /api/v1/deliveries/:id/payment/settle`): completing `ARRIVED -> DELIVERED` leaves `paymentStatus` untouched; drivers may only settle assigned `COD` orders as `PAID` (cannot refund).
+- Built mobile-first `SignaturePad` (DPR canvas + `ResizeObserver`), `PodCompletionSheet` (6-digit segmented OTP, photo upload, signature, proximity, independent `Mark Cash Paid`), `Report Delivery Issue` modal, `CustomerOtpBadge`, and ops `PodInspectorSection` (authenticated blob image viewer, settlement actions, audited override).
+- **Live Browser QA & Fixes (Deploy `6b338121c32629e0b8c210b6`):** Verified end-to-end across Customer, Owner, Driver, and zero-PII `/track/:token` (`390×844` & `1280×800`). Fixed direct `Customer`/`Delivery Partner` registration in `RegisterPage.tsx` (unregistered hidden org fields + empty optional `setValueAs`), `390×844` POD dialog/canvas width (`390px` dialog, `340px` canvas, zero overflow), and async loading flashes in `CustomerOtpBadge`/`PodInspectorSection`.
+- **Mandatory Test Gate:** Passed **23/23 test files (76/76 tests)** (`@dispatchos/shared`: 19, `@dispatchos/api`: 29, `@dispatchos/web`: 28) including magic-byte rejection, 5-attempt `423` lockout, `410` expiry, `POD_OTP_REQUIRED`, `POD_OTP_OVERRIDE`, decoupled COD, driver refund `403`, and Customer signup regression.
 
 ## Phase 8 — Zero-Cost SaaS Billing & Notifications
 - Implement `plans`, `subscriptions`, `payments`, `invoices`, `notifications`.

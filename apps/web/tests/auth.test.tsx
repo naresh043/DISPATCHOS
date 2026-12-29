@@ -216,4 +216,61 @@ describe('Phase 2 — Frontend Auth, Guards, Profile & Single-Flight Refresh Mut
     expect(screen.getAllByText('Acme Fleet').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('org.read')).toBeInTheDocument();
   });
+
+  it('registers a CUSTOMER account on /register without validating hidden organization fields', async () => {
+    let submittedBody: Record<string, unknown> | null = null;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.endsWith('/auth/register')) {
+        const raw =
+          input instanceof Request ? await input.text() : String(init?.body ?? '{}');
+        submittedBody = JSON.parse(raw) as Record<string, unknown>;
+        return new Response(
+          JSON.stringify({
+            success: true,
+            message: 'Registered',
+            data: {
+              accessToken: 'customer-jwt',
+              expiresInSeconds: 900,
+              session: {
+                ...sampleSession,
+                activeOrganizationId: null,
+                activeOrganization: null,
+                tenantRole: null,
+                availableOrganizations: [],
+              },
+            },
+            meta: { requestId: 'req-reg' },
+          }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(
+        JSON.stringify({ success: true, message: 'OK', data: [], meta: { requestId: 'r' } }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    });
+
+    renderAppRoute(['/register']);
+    const user = userEvent.setup();
+
+    await user.selectOptions(screen.getByLabelText(/Account type/i), 'CUSTOMER');
+    await user.type(screen.getByLabelText(/First name/i), 'Maya');
+    await user.type(screen.getByLabelText(/Email/i), 'maya@example.com');
+    await user.type(screen.getByLabelText(/Phone number/i), '9876543210');
+    await user.type(screen.getByLabelText(/^Password/i), 'DispatchDemo123!');
+    await user.click(screen.getByRole('button', { name: 'Create Account' }));
+
+    await waitFor(() => {
+      expect(submittedBody).not.toBeNull();
+    });
+    expect(submittedBody).toMatchObject({
+      accountType: 'CUSTOMER',
+      firstName: 'Maya',
+      email: 'maya@example.com',
+      phone: '9876543210',
+    });
+    expect(submittedBody).not.toHaveProperty('organizationName');
+    expect(submittedBody).not.toHaveProperty('organizationSlug');
+  });
 });

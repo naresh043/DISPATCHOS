@@ -12,7 +12,10 @@ export function CustomerOtpBadge({ deliveryId }: { deliveryId: string }) {
 
   if (isLoading) {
     return (
-      <div className="h-16 animate-pulse rounded-xl bg-[var(--bg-muted)]" />
+      <div className="flex items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-muted)]/60 px-3.5 py-3 text-xs text-[var(--text-muted)]">
+        <KeyRound className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
+        <span>Loading handover OTP...</span>
+      </div>
     );
   }
   if (error || !data) return null;

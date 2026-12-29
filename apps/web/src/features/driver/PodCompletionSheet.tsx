@@ -218,7 +218,7 @@ export function PodCompletionSheet({
       onClose={onClose}
       title="Proof of Delivery (POD)"
       description={`${delivery.externalReferenceId ?? delivery.trackingToken.slice(0, 10)} · ${delivery.dropoff.contactName}`}
-      className="max-w-lg"
+      className="w-full max-w-[min(100vw,32rem)]"
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
@@ -238,7 +238,7 @@ export function PodCompletionSheet({
         </>
       }
     >
-      <div className="space-y-5">
+      <div className="min-w-0 space-y-5">
         {activeError ? <Alert variant="danger">{activeError}</Alert> : null}
 
         {/* Proximity & COD banner */}
@@ -302,7 +302,7 @@ export function PodCompletionSheet({
 
           {!isOtpVerified ? (
             <>
-              <div className="grid grid-cols-6 gap-2">
+              <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
                 {digits.map((digit, idx) => (
                   <input
                     key={idx}

@@ -9,6 +9,7 @@ interface SignaturePadProps {
 }
 
 export function SignaturePad({ onChange, className }: SignaturePadProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
   const hasStrokeRef = useRef(false);
@@ -16,21 +17,36 @@ export function SignaturePad({ onChange, className }: SignaturePadProps) {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const width = canvas.clientWidth || 320;
-    const height = 148;
-    canvas.width = width * ratio;
-    canvas.height = height * ratio;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.scale(ratio, ratio);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, width, height);
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+
+    const setupCanvas = () => {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(200, Math.floor(container.clientWidth || 280));
+      const height = 148;
+      // Avoid clearing an active signature if container width is unchanged
+      if (canvas.width === width * ratio && canvas.height === height * ratio) {
+        return;
+      }
+      if (hasStrokeRef.current) return;
+      canvas.width = width * ratio;
+      canvas.height = height * ratio;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+    };
+
+    setupCanvas();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(setupCanvas);
+    observer.observe(container);
+    return () => observer.disconnect();
   }, []);
 
   const getPoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -85,8 +101,8 @@ export function SignaturePad({ onChange, className }: SignaturePadProps) {
   };
 
   return (
-    <div className={cn('space-y-2', className)}>
-      <div className="flex items-center justify-between text-xs">
+    <div className={cn('w-full min-w-0 space-y-2', className)}>
+      <div className="flex items-center justify-between gap-2 text-xs">
         <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
           <PenLine className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
           Recipient Signature (Optional)
@@ -99,7 +115,10 @@ export function SignaturePad({ onChange, className }: SignaturePadProps) {
         ) : null}
       </div>
 
-      <div className="relative overflow-hidden rounded-xl border border-dashed border-[var(--border-strong)] bg-white">
+      <div
+        ref={containerRef}
+        className="relative w-full min-w-0 overflow-hidden rounded-xl border border-dashed border-[var(--border-strong)] bg-white"
+      >
         <canvas
           ref={canvasRef}
           aria-label="Recipient digital signature pad"
@@ -107,7 +126,7 @@ export function SignaturePad({ onChange, className }: SignaturePadProps) {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className="h-[148px] w-full touch-none cursor-crosshair"
+          className="block h-[148px] w-full max-w-full touch-none cursor-crosshair"
         />
         {!hasStroke ? (
           <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs font-medium text-slate-400">

@@ -58,12 +58,12 @@ export function Dialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={cn(
-          'relative z-10 flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-md)] sm:rounded-2xl',
+          'relative z-10 flex max-h-[92dvh] w-full max-w-[min(100vw,32rem)] min-w-0 flex-col overflow-hidden rounded-t-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-md)] sm:rounded-2xl',
           className
         )}
       >
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-6">
-          <div className="space-y-0.5">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="min-w-0 space-y-0.5">
             <h2 id={titleId} className="text-base font-bold tracking-tight">
               {title}
             </h2>
@@ -86,10 +86,10 @@ export function Dialog({
           </button>
         </div>
 
-        <div className="overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">{children}</div>
+        <div className="min-w-0 overflow-x-hidden overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">{children}</div>
 
         {footer ? (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 rounded-b-2xl border-t border-[var(--border-subtle)] bg-[var(--bg-muted)]/35 px-5 py-3.5 sm:px-6">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 rounded-b-2xl border-t border-[var(--border-subtle)] bg-[var(--bg-muted)]/35 px-4 py-3 sm:px-6 sm:py-3.5">
             {footer}
           </div>
         ) : null}

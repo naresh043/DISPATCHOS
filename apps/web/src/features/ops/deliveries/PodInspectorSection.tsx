@@ -96,7 +96,9 @@ export function PodInspectorSection({
       ) || hasPermissionInList(session.permissions, PERMISSIONS.DISPATCH_ASSIGN)
     : false;
 
-  const { data: proof } = useGetDeliveryProofQuery(delivery.id);
+  const { data: proof, isLoading: isProofLoading } = useGetDeliveryProofQuery(
+    delivery.id
+  );
   const [completeDelivery, { isLoading: isOverriding, error: overrideError }] =
     useCompleteDeliveryMutation();
   const [settlePayment, { isLoading: isSettling, error: settleError }] =
@@ -159,7 +161,9 @@ export function PodInspectorSection({
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Proof of Delivery &amp; Payment</span>
         </p>
-        {proof ? (
+        {isProofLoading ? (
+          <Badge variant="neutral">Loading proof...</Badge>
+        ) : proof ? (
           <Badge
             variant={
               proof.otpVerifiedAt

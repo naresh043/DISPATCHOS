@@ -78,14 +78,16 @@
 - [x] Driver **Device GPS** & **Simulate Route Movement** zero-hardware demo broadcaster
 - [x] **Test Gate:** Real-TCP Socket.IO authorization/leak/sanitization tests, GPS throttling tests, bearing/polyline tests & UI simulator tests passing (**70/70 tests across 21 files**)
 
-## Phase 7: Delivery Execution & Proof of Delivery (POD)
-- [ ] Mobile-First Driver Portal (`/driver/*`, `375px+`)
-- [ ] Hashed 6-digit OTP (`sha256(otp + salt)` + short-lived `otpCiphertext`), 5-attempt lockout, authenticated Customer OTP endpoint (`/deliveries/:id/otp`), verified email OTP delivery, & audited override
-- [ ] `StorageService` (MinIO + local fallback) with 5MB magic-byte MIME validation
-- [ ] HTML5 canvas digital signature + GPS proximity capture
-- [ ] Structured failure reporting (`CUSTOMER_UNAVAILABLE`, `WRONG_ADDRESS`, `REFUSED`, `DAMAGED`, `OTHER`)
-- [ ] Independent `paymentStatus` (COD vs. Prepaid)
-- [ ] **Test Gate:** OTP lockout & magic-byte upload tests
+## Phase 7: Delivery Execution & Proof of Delivery (POD) (Complete — Live Verified v0.7.0)
+- [x] Mobile-First Driver Portal (`PodCompletionSheet` & `Report Delivery Issue` modal verified at `390×844` with zero overflow: `390px` dialog, `340px` canvas)
+- [x] Hashed 6-digit OTP (`sha256(otp:salt)` + short-lived AES-256-GCM `otpCiphertext` wiped on verify/lock/complete/fail), 5-attempt `423` lockout, 4h `410` expiry, Customer-only `GET /deliveries/:id/otp`, verified email dispatch & audited `POD_OTP_OVERRIDE`
+- [x] `StorageAdapter` (`LocalDiskStorageAdapter` + `InMemoryStorageAdapter`; Render Free local disk ephemeral note documented) with route-scoped `express.json({ limit: '8mb' })` + 5 MB magic-byte JPEG/PNG/WebP check + `X-Content-Type-Options: nosniff` file streaming
+- [x] DPR-scaled HTML5 canvas digital signature (`SignaturePad` with `ResizeObserver`) + GPS drop-off proximity capture
+- [x] Structured failure reporting (`CUSTOMER_UNAVAILABLE`, `WRONG_ADDRESS`, `REFUSED`, `DAMAGED`, `OTHER`)
+- [x] Independent `paymentStatus` (`POST /deliveries/:id/payment/settle`; COD settlement separate from `DELIVERED`; driver refund `403` blocked)
+- [x] Ops `PodInspectorSection` (Bearer-authenticated proof blob images, settlement controls, audited override form) + `CustomerOtpBadge` (`Show`/`Hide`/`Copy`, loading state polish)
+- [x] Live-QA fix: `RegisterPage.tsx` direct `Customer` & `Delivery Partner` signup without validating hidden org fields + regression test
+- [x] **Test & Live QA Gate:** OTP lockout, expiry, magic-byte upload, decoupled COD, and Customer signup tests passing (**76/76 tests across 23 files**) + verified live on `https://dispatchos-app.netlify.app/` (`6b338121c32629e0b8c210b6`) & Render API (`7993537`)
 
 ## Phase 8: Zero-Cost SaaS Billing & Notifications
 - [ ] Plans (`FREE`, `STARTER`, `PROFESSIONAL`, `ENTERPRISE`) + backend `checkPlanLimit` enforcement

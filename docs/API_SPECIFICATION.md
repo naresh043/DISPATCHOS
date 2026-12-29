@@ -155,10 +155,13 @@ Error responses follow the same shape with `success: false`, `error: { code, det
 | `POST` | `/api/v1/tracking/location` | `tracking.location.write` (Rate-limited) | Ingest GPS ping, validate staleness/teleportation, update cache + throttled `locationHistory` + broadcast |
 | `GET` | `/api/v1/tracking/deliveries/:deliveryId` | `tracking.read` (Scoped) | Latest driver coordinate, route polyline, ETA, recent trail (tenant/hub/driver/customer scoped) |
 | `POST` | `/api/v1/deliveries/:id/status` | `deliveries.status.update` | Advance delivery state (`PICKUP_EN_ROUTE`, `PICKED_UP`, `IN_TRANSIT`, `ARRIVED`) |
-| `POST` | `/api/v1/deliveries/:id/verify-otp` | `pod.submit` (Rate-limited) | Verify 6-digit OTP (max 5 attempts before lockout) |
-| `POST` | `/api/v1/deliveries/:id/proof` | `pod.submit` | Upload POD photo (multipart, magic-byte checked <= 5MB) / signature |
-| `POST` | `/api/v1/deliveries/:id/complete` | `pod.submit` or `pod.override` | Finalize `DELIVERED` (requires verified OTP or audited `pod.override`) |
-| `POST` | `/api/v1/deliveries/:id/fail` | `pod.submit` or `dispatch.assign` | Transition to `FAILED` with mandatory reason code & optional photo |
+| `POST` | `/api/v1/deliveries/:id/verify-otp` | `pod.submit` (Rate-limited) | Verify 6-digit OTP (max 5 attempts -> `423 OTP_LOCKED_MAX_ATTEMPTS`; expired -> `410 OTP_EXPIRED`) |
+| `GET` | `/api/v1/deliveries/:id/proof` | Scoped Auth (Driver/Ops/Customer) | Fetch non-secret `DeliveryProofSummaryDto` (never exposes OTP hash/salt/ciphertext or storage key) |
+| `GET` | `/api/v1/deliveries/:id/proof/files/:kind` | Scoped Auth (`kind`: `photo` \| `signature`) | Stream stored POD image with `X-Content-Type-Options: nosniff` |
+| `POST` | `/api/v1/deliveries/:id/proof` | `pod.submit` (route-scoped `8mb` JSON) | Upload base64 POD photo/signature (magic-byte JPEG/PNG/WebP check `<= 5 MB`) + GPS proximity/notes |
+| `POST` | `/api/v1/deliveries/:id/complete` | `pod.submit` or `pod.override` | Finalize `ARRIVED -> DELIVERED` (verified OTP or audited `POD_OTP_OVERRIDE`; keeps `paymentStatus` independent) |
+| `POST` | `/api/v1/deliveries/:id/fail` | `pod.submit` or `dispatch.assign` | Transition to `FAILED` with mandatory reason code & optional notes/location |
+| `POST` | `/api/v1/deliveries/:id/payment/settle` | `deliveries.status.update` / `dispatch.assign` / assigned Driver (`COD -> PAID` only) | Independent `paymentStatus` settlement (`PENDING -> PAID \| FAILED`, `PAID -> REFUNDED`) |
 
 ### 2.11 Analytics & Notifications (`/analytics`, `/notifications`)
 | Method | Path | Permission | Description |

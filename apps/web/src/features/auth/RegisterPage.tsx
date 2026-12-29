@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { registerSchema, type RegisterInput } from '@dispatchos/shared';
 import { Building2, Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { Alert } from '@/shared/components/feedback/Alert';
@@ -30,22 +30,29 @@ export function RegisterPage() {
     register,
     handleSubmit,
     watch,
+    unregister,
     formState: { errors },
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
       firstName: '',
-      lastName: '',
+      lastName: undefined,
       email: '',
       phone: '',
       password: '',
       accountType: 'BUSINESS_OWNER',
-      organizationName: '',
-      organizationSlug: '',
+      organizationName: undefined,
+      organizationSlug: undefined,
     },
   });
 
   const accountType = watch('accountType');
+
+  useEffect(() => {
+    if (accountType !== 'BUSINESS_OWNER') {
+      unregister(['organizationName', 'organizationSlug']);
+    }
+  }, [accountType, unregister]);
 
   const onSubmit = async (values: RegisterInput) => {
     try {
@@ -138,7 +145,14 @@ export function RegisterPage() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="reg-last-name">Last name</Label>
-                <Input id="reg-last-name" placeholder="Lovelace" {...register('lastName')} />
+                <Input
+                  id="reg-last-name"
+                  placeholder="Lovelace"
+                  {...register('lastName', {
+                    setValueAs: (v: string) =>
+                      typeof v === 'string' && v.trim() === '' ? undefined : v,
+                  })}
+                />
               </div>
             </div>
 
@@ -246,7 +260,10 @@ export function RegisterPage() {
                       placeholder="Metro Express"
                       className="pl-10"
                       hasError={Boolean(errors.organizationName)}
-                      {...register('organizationName')}
+                      {...register('organizationName', {
+                        setValueAs: (v: string) =>
+                          typeof v === 'string' && v.trim() === '' ? undefined : v,
+                      })}
                     />
                   </div>
                   {errors.organizationName ? (
@@ -262,7 +279,10 @@ export function RegisterPage() {
                     id="reg-org-slug"
                     placeholder="metro-express"
                     hasError={Boolean(errors.organizationSlug)}
-                    {...register('organizationSlug')}
+                    {...register('organizationSlug', {
+                      setValueAs: (v: string) =>
+                        typeof v === 'string' && v.trim() === '' ? undefined : v,
+                    })}
                   />
                   {errors.organizationSlug ? (
                     <p className="text-xs text-[var(--status-danger)]">
